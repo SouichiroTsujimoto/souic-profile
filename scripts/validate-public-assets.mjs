@@ -6,10 +6,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = join(root, "public");
 
 const sources = [
+	"app/page.tsx",
 	"app/portfolio/projects.ts",
 	"app/lib/siteProfile.ts",
-	"app/components/HomeCard.tsx",
-	"app/home.module.css",
 	"app/portfolio/profile/ProfileContent.tsx",
 ];
 

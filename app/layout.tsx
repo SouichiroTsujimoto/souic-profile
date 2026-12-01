@@ -14,14 +14,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-	colorScheme: "dark light",
+	colorScheme: "light dark",
 	themeColor: [
-		{ media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
+		{ media: "(prefers-color-scheme: light)", color: "#ffffff" },
 		{ media: "(prefers-color-scheme: dark)", color: "#000000" },
 	],
 };
 
-const themeInitScript = `(()=>{try{var s=localStorage.getItem('theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=s==='light'||s==='dark'?s:(m?'dark':'light');document.documentElement.classList.add(t);}catch(e){document.documentElement.classList.add('dark');}})();`;
+const themeInitScript = `(()=>{try{var s=localStorage.getItem('unagi-profile-theme')||localStorage.getItem('theme');var m=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=s==='light'||s==='dark'?s:(m?'dark':'light');var r=document.documentElement;r.setAttribute('data-theme',t==='dark'?'black':'bumblebee');r.classList.remove('light','dark');r.classList.add(t);}catch(e){var r=document.documentElement;r.setAttribute('data-theme','black');r.classList.add('dark');}})();`;
 
 export default function RootLayout({
 	children,
@@ -29,19 +29,14 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="ja" suppressHydrationWarning>
+		<html lang="ja" data-theme="bumblebee" suppressHydrationWarning>
 			<head>
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: theme bootstrap script must run before hydration to avoid FOUC
 					dangerouslySetInnerHTML={{ __html: themeInitScript }}
 				/>
-				<link rel="dns-prefetch" href="https://res.cloudinary.com" />
-				<link rel="dns-prefetch" href="https://static.zenn.studio" />
-				<link rel="dns-prefetch" href="https://qiita-user-contents.imgix.net" />
-				<link rel="dns-prefetch" href="https://assets.st-note.com" />
-				<link rel="dns-prefetch" href="https://ogimage.blog.st-hatena.com" />
 			</head>
-			<body>
+			<body className="bg-base-100 text-base-content min-h-screen antialiased">
 				<Providers>{children}</Providers>
 			</body>
 		</html>

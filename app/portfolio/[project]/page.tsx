@@ -4,9 +4,11 @@ import { projects } from "../projects";
 import ProjectContent from "./ProjectContent";
 
 export async function generateStaticParams() {
-	return projects.map((project) => ({
-		project: project.id.toString(),
-	}));
+	return projects
+		.filter((project) => project.id !== 0 && project.path !== "")
+		.map((project) => ({
+			project: project.path,
+		}));
 }
 
 export async function generateMetadata({
@@ -15,7 +17,7 @@ export async function generateMetadata({
 	params: Promise<{ project: string }>;
 }): Promise<Metadata> {
 	const projectPath = (await params).project;
-	const project = projects.find((p) => p.path === projectPath);
+	const project = projects.find((p) => p.id !== 0 && p.path === projectPath);
 
 	if (!project) {
 		return {
@@ -24,7 +26,7 @@ export async function generateMetadata({
 	}
 
 	return {
-		title: `${project.title} | Portfolio`,
+		title: `${project.title} · wuhu1sland`,
 		description: project.description.slice(0, 160),
 	};
 }
@@ -35,7 +37,7 @@ export default async function ProjectPage({
 	params: Promise<{ project: string }>;
 }) {
 	const projectPath = (await params).project;
-	const project = projects.find((p) => p.path === projectPath);
+	const project = projects.find((p) => p.id !== 0 && p.path === projectPath);
 
 	if (!project) {
 		notFound();

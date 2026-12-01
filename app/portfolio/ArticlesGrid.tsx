@@ -1,7 +1,6 @@
-import Image from "next/image";
+import { BrailleSwapIcon } from "@/app/components/BrailleIcons";
 import type { Article, ArticlePlatform } from "./articles";
 import { getArticles } from "./lib/fetchArticles";
-import styles from "./portfolio.module.css";
 
 const PLATFORM_LABEL: Record<ArticlePlatform, string> = {
 	zenn: "Zenn",
@@ -14,58 +13,70 @@ const PLATFORM_LABEL: Record<ArticlePlatform, string> = {
 const formatDate = (iso: string): string => {
 	const d = new Date(iso);
 	if (Number.isNaN(d.getTime())) return "";
-	return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-function ArticleCard({ article }: { article: Article }) {
-	const hasThumb = Boolean(article.thumbnailUrl);
+function ArticleRow({ article }: { article: Article }) {
+	const dateText = formatDate(article.publishedAt);
 	return (
-		<a
-			href={article.url}
-			target="_blank"
-			rel="noreferrer"
-			className={`${styles.projectCard} ${styles.articleCard}`}
-		>
-			<div className={styles.articleMedia}>
-				{hasThumb ? (
-					<Image
-						src={article.thumbnailUrl as string}
-						alt={article.title}
-						width={1200}
-						height={630}
-						sizes="(min-width: 768px) 50vw, 100vw"
-						className={styles.articleThumb}
-					/>
-				) : (
-					<div className={styles.articleEmojiBox}>
-						<span
-							className={styles.articleEmoji}
-							aria-hidden="true"
+		<li>
+			<article className="article-braille-host group/post">
+				<div className="flex items-start gap-3">
+					<a
+						href={article.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="article-post-icon-link shrink-0 focus-visible:outline-none"
+						tabIndex={-1}
+					>
+						<span className="sr-only">{article.title}</span>
+						<BrailleSwapIcon seed={article.url} />
+					</a>
+					<div className="min-w-0 flex-1 space-y-2">
+						<a
+							href={article.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="block space-y-2 focus-visible:outline-none"
 						>
-							{article.emoji ?? "📝"}
-						</span>
+							<h3 className="text-[15px] font-medium leading-snug tracking-tight group-hover/post:underline group-focus-visible/post:underline">
+								{article.emoji ? (
+									<>
+										<span aria-hidden="true">
+											{article.emoji}
+										</span>{" "}
+									</>
+								) : null}
+								{article.title}
+							</h3>
+							{dateText ? (
+								<time
+									className="block text-base-content/45 text-sm"
+									dateTime={article.publishedAt}
+								>
+									{dateText}
+								</time>
+							) : null}
+						</a>
+						<ul className="flex flex-wrap gap-2">
+							<li>
+								<span className="unagi-badge">
+									{PLATFORM_LABEL[article.platform]}
+								</span>
+							</li>
+							{typeof article.likes === "number" &&
+							article.likes > 0 ? (
+								<li>
+									<span className="unagi-badge">
+										♥ {article.likes}
+									</span>
+								</li>
+							) : null}
+						</ul>
 					</div>
-				)}
-			</div>
-			<div className={styles.articleBody}>
-				<h3 className={`${styles.projectTitle} ${styles.articleTitle}`}>
-					{article.title}
-				</h3>
-				<p className={`text-xs ${styles.projectMeta}`}>
-					{formatDate(article.publishedAt)}
-				</p>
-				<div className="flex flex-wrap gap-1 mt-auto pt-1">
-					<span className={styles.projectChip}>
-						{PLATFORM_LABEL[article.platform]}
-					</span>
-					{typeof article.likes === "number" && article.likes > 0 ? (
-						<span className={styles.projectChip}>
-							♥ {article.likes}
-						</span>
-					) : null}
 				</div>
-			</div>
-		</a>
+			</article>
+		</li>
 	);
 }
 
@@ -75,17 +86,28 @@ export default async function ArticlesGrid() {
 	if (articles.length === 0) return null;
 
 	return (
-		<section className="mt-12">
-			<h2
-				className={`text-3xl font-bold text-center mb-8 ${styles.sectionHeading}`}
-			>
-				Articles
-			</h2>
-			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-				{articles.map((article) => (
-					<ArticleCard key={article.url} article={article} />
-				))}
+		<section className="space-y-6" aria-labelledby="articles-title">
+			<div className="flex items-baseline justify-between gap-4">
+				<h2
+					id="articles-title"
+					className="text-base font-semibold tracking-tight"
+				>
+					Articles
+				</h2>
+				<a
+					href="https://unagi.wuhu1s.land/"
+					target="_blank"
+					rel="noopener noreferrer"
+					className="text-sm text-base-content/45 hover:text-base-content hover:underline transition-colors"
+				>
+					unagi.wuhu1s.land
+				</a>
 			</div>
+			<ul className="flex flex-col gap-12">
+				{articles.map((article) => (
+					<ArticleRow key={article.url} article={article} />
+				))}
+			</ul>
 		</section>
 	);
 }

@@ -7,7 +7,7 @@ import { preload } from "react-dom";
 import ProfileContent from "./ProfileContent";
 
 export const metadata: Metadata = {
-	title: "プロフィール | Portfolio",
+	title: "Me · wuhu1sland",
 	description: PROFILE_PAGE_METADATA_DESCRIPTION,
 };
 

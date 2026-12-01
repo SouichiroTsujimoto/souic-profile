@@ -16,13 +16,17 @@ interface ThemeContextType {
 	theme: Theme;
 	resolvedTheme: "light" | "dark";
 	setTheme: (theme: Theme) => void;
+	toggleTheme: () => void;
 	mounted: boolean;
 }
+
+const STORAGE_KEY = "unagi-profile-theme";
 
 const ThemeContext = createContext<ThemeContextType>({
 	theme: "system",
 	resolvedTheme: "dark",
 	setTheme: () => {},
+	toggleTheme: () => {},
 	mounted: false,
 });
 
@@ -35,6 +39,9 @@ const getSystemTheme = (): "light" | "dark" => {
 
 const readResolvedFromDom = (): "light" | "dark" => {
 	if (typeof document === "undefined") return "dark";
+	const attr = document.documentElement.getAttribute("data-theme");
+	if (attr === "bumblebee") return "light";
+	if (attr === "black") return "dark";
 	return document.documentElement.classList.contains("light")
 		? "light"
 		: "dark";
@@ -51,10 +58,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 	const applyTheme = useCallback((next: Theme) => {
 		const resolved = next === "system" ? getSystemTheme() : next;
 		const root = document.documentElement;
-		if (!root.classList.contains(resolved)) {
-			root.classList.remove("light", "dark");
-			root.classList.add(resolved);
-		}
+		root.setAttribute(
+			"data-theme",
+			resolved === "dark" ? "black" : "bumblebee",
+		);
+		root.classList.remove("light", "dark");
+		root.classList.add(resolved);
 		setResolvedTheme(resolved);
 	}, []);
 
@@ -63,17 +72,31 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 			themeRef.current = next;
 			setThemeState(next);
 			try {
-				localStorage.setItem("theme", next);
+				localStorage.setItem(STORAGE_KEY, next);
 			} catch {}
 			applyTheme(next);
 		},
 		[applyTheme],
 	);
 
+	const toggleTheme = useCallback(() => {
+		setTheme(resolvedTheme === "dark" ? "light" : "dark");
+	}, [resolvedTheme, setTheme]);
+
 	useEffect(() => {
 		const saved = (() => {
 			try {
-				return localStorage.getItem("theme") as Theme | null;
+				const v = localStorage.getItem(STORAGE_KEY);
+				if (v === "light" || v === "dark" || v === "system") return v;
+				const legacy = localStorage.getItem("theme");
+				if (
+					legacy === "light" ||
+					legacy === "dark" ||
+					legacy === "system"
+				) {
+					return legacy;
+				}
+				return null;
 			} catch {
 				return null;
 			}
@@ -95,8 +118,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 	}, [applyTheme]);
 
 	const value = useMemo(
-		() => ({ theme, resolvedTheme, setTheme, mounted }),
-		[theme, resolvedTheme, setTheme, mounted],
+		() => ({ theme, resolvedTheme, setTheme, toggleTheme, mounted }),
+		[theme, resolvedTheme, setTheme, toggleTheme, mounted],
 	);
 
 	return (

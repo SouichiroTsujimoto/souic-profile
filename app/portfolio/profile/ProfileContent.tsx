@@ -1,12 +1,12 @@
 "use client";
 
-import ThemeToggle from "@/app/components/ThemeToggle";
+import SiteShell from "@/app/components/SiteShell";
 import { useCopyWithFeedback } from "@/app/hooks/useCopyWithFeedback";
-import { useTransitionRouter } from "@/app/hooks/useTransitionRouter";
-import { navigateHomeFromPortfolioOverlay } from "@/app/lib/homePortfolioNav";
 import {
 	PROFILE_AFFILIATION_DSFA,
 	PROFILE_AFFILIATION_KMC,
+	PROFILE_BIRTH_DATE_ISO,
+	PROFILE_MAIN_SKILL_TAGS,
 	SITE_CONTACT_EMAIL,
 	SITE_DISPLAY_NAME_EN,
 	SITE_DISPLAY_NAME_JA,
@@ -14,12 +14,9 @@ import {
 	SITE_PUBLIC_HANDLE,
 	SITE_SIGNAL_USERNAME,
 	calculateAge,
-	formatProfileBirthDateJa,
 	profileUniversityOneLine,
 } from "@/app/lib/siteProfile";
-import { XMarkIcon as XIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import styles from "../portfolio.module.css";
 
 const PROFILE_COPY_ROWS = [
 	{
@@ -37,160 +34,187 @@ const PROFILE_COPY_ROWS = [
 ] as const;
 
 export default function ProfileContent() {
-	const router = useTransitionRouter();
 	const age = calculateAge();
 	const { copy, copiedKey, liveMessage } = useCopyWithFeedback();
-
-	const handleBackgroundClick = (e: React.MouseEvent) => {
-		if (e.target === e.currentTarget) {
-			navigateHomeFromPortfolioOverlay(router);
-		}
-	};
+	const birthSlash = PROFILE_BIRTH_DATE_ISO.replace(/-0?/g, "/");
 
 	return (
-		<div
-			className={`${styles.overlayContainer} cursor-pointer`}
-			onClick={handleBackgroundClick}
-			onKeyDown={(e) => {
-				if (e.key === "Escape") {
-					navigateHomeFromPortfolioOverlay(router);
-				}
-			}}
-			tabIndex={-1}
-		>
-			<ThemeToggle />
-			<div
-				className={`${styles.overlayContent} cursor-default`}
-				onClick={(e) => e.stopPropagation()}
-				onKeyDown={(e) => e.stopPropagation()}
-			>
-				<div
-					className={`${styles.overlayPanel} ${styles.imagePanel} text-left`}
-				>
-					{/* 背景画像そのものに blur を適用（backdrop-filter のラグ回避） */}
-					<div
-						aria-hidden="true"
-						className={styles.profileBlurredBg}
-						style={{
-							backgroundImage: `url(${SITE_PROFILE_AVATAR_SRC})`,
-						}}
+		<SiteShell active="me">
+			<main className="flex flex-col gap-10">
+				{/* Header directly mirroring unagi's /about (Me) page */}
+				<header className="space-y-5">
+					<Image
+						src={SITE_PROFILE_AVATAR_SRC}
+						alt={SITE_PUBLIC_HANDLE}
+						width={320}
+						height={320}
+						priority
+						className="about-rise h-40 w-40 rounded-2xl object-cover"
+						style={{ "--i": 0 } as React.CSSProperties}
 					/>
-
-					<button
-						type="button"
-						className={styles.overlayCloseButton}
-						onClick={() => navigateHomeFromPortfolioOverlay(router)}
-						aria-label="閉じる"
-					>
-						<XIcon className="w-5 h-5" />
-					</button>
-
-					<div className={styles.overlayBody}>
-						<div>
-							<p className="text-1xl md:text-2xl font-extrabold leading-tight">
-								{SITE_DISPLAY_NAME_EN}
-							</p>
-							<p className="text-3xl md:text-5xl font-extrabold leading-tight">
-								{SITE_DISPLAY_NAME_JA}
-								<br />@{SITE_PUBLIC_HANDLE}
-							</p>
-
-							<div
-								className={`space-y-4 text-sm md:text-base ${styles.profileContent}`}
+					<div className="space-y-4">
+						<h1
+							className="about-rise text-xl font-semibold tracking-tight"
+							style={{ "--i": 1 } as React.CSSProperties}
+						>
+							{SITE_DISPLAY_NAME_EN} (@{SITE_PUBLIC_HANDLE})
+						</h1>
+						<p
+							className="about-rise text-base-content/55 text-[15px] leading-relaxed"
+							style={{ "--i": 2 } as React.CSSProperties}
+						>
+							{SITE_DISPLAY_NAME_JA}・
+							<time dateTime={PROFILE_BIRTH_DATE_ISO}>
+								{birthSlash}
+							</time>
+							・{age}歳・学部3回生
+						</p>
+						<ul className="about-socials" aria-label="Links">
+							<li
+								className="about-rise"
+								style={{ "--i": 3 } as React.CSSProperties}
 							>
-								<div className="mt-4">
-									<span className={styles.sectionTitle}>
-										基本情報
-									</span>
-								</div>
-								<p>
-									生年月日: {formatProfileBirthDateJa()}（
-									{age}歳）
-								</p>
+								<a
+									href="https://x.com/wuhu1sland"
+									className="about-social-link"
+									rel="me noopener noreferrer"
+									target="_blank"
+								>
+									X
+								</a>
+							</li>
+							<li
+								className="about-rise"
+								style={{ "--i": 4 } as React.CSSProperties}
+							>
+								<a
+									href="https://github.com/SouichiroTsujimoto"
+									className="about-social-link"
+									rel="me noopener noreferrer"
+									target="_blank"
+								>
+									GitHub
+								</a>
+							</li>
+							<li
+								className="about-rise"
+								style={{ "--i": 5 } as React.CSSProperties}
+							>
+								<a
+									href="https://unagi.wuhu1s.land/"
+									className="about-social-link"
+									rel="me noopener noreferrer"
+									target="_blank"
+								>
+									unagi
+								</a>
+							</li>
+						</ul>
+					</div>
+				</header>
 
-								<div className="mt-4">
-									<span className={styles.sectionTitle}>
-										所属
-									</span>
-								</div>
-								<div className="space-y-1">
-									<p>{profileUniversityOneLine()}</p>
-									<p>{PROFILE_AFFILIATION_DSFA}</p>
-									<p>{PROFILE_AFFILIATION_KMC}</p>
-								</div>
+				<section
+					className="space-y-3"
+					aria-labelledby="affiliation-title"
+				>
+					<h2
+						id="affiliation-title"
+						className="about-rise text-base font-semibold tracking-tight"
+						style={{ "--i": 6 } as React.CSSProperties}
+					>
+						所属
+					</h2>
+					<ul
+						className="about-rise space-y-1.5 text-base-content/55 text-[15px] leading-relaxed"
+						style={{ "--i": 7 } as React.CSSProperties}
+					>
+						<li>{profileUniversityOneLine()}</li>
+						<li>{PROFILE_AFFILIATION_DSFA}</li>
+						<li>{PROFILE_AFFILIATION_KMC}</li>
+					</ul>
+				</section>
 
-								<div className="mt-4">
-									<span className={styles.sectionTitle}>
-										アカウント
+				<section className="space-y-3" aria-labelledby="skills-title">
+					<h2
+						id="skills-title"
+						className="about-rise text-base font-semibold tracking-tight"
+						style={{ "--i": 8 } as React.CSSProperties}
+					>
+						スキル
+					</h2>
+					<ul
+						className="about-rise flex flex-wrap gap-2"
+						style={{ "--i": 9 } as React.CSSProperties}
+					>
+						{PROFILE_MAIN_SKILL_TAGS.map((tag) => (
+							<li key={tag}>
+								<span className="unagi-badge">{tag}</span>
+							</li>
+						))}
+					</ul>
+				</section>
+
+				<section className="space-y-4" aria-labelledby="contact-title">
+					<h2
+						id="contact-title"
+						className="about-rise text-base font-semibold tracking-tight"
+						style={{ "--i": 10 } as React.CSSProperties}
+					>
+						連絡先
+					</h2>
+					<div
+						className="about-rise flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6"
+						style={{ "--i": 11 } as React.CSSProperties}
+					>
+						<ul className="space-y-2 text-[15px] leading-relaxed text-base-content/55">
+							{PROFILE_COPY_ROWS.map((row) => (
+								<li
+									key={row.key}
+									className="flex flex-wrap items-center gap-2"
+								>
+									<span className="text-base-content/45 min-w-12">
+										{row.prefix}
 									</span>
-								</div>
-								<div className={styles.profileAccountRow}>
-									<div className={styles.profileAccountCol}>
-										<div className="space-y-1">
-											<p>
-												GitHub:{" "}
-												<a href="https://github.com/SouichiroTsujimoto">
-													[SouichiroTsujimoto]
-												</a>
-											</p>
-											<p>
-												X:{" "}
-												<a href="https://x.com/wuhu1sland">
-													[@wuhu1sland]
-												</a>
-											</p>
-											{PROFILE_COPY_ROWS.map((row) => (
-												<p key={row.key}>
-													{row.prefix}:{" "}
-													<button
-														type="button"
-														className={
-															styles.profileCopyControl
-														}
-														onClick={() =>
-															copy(
-																row.key,
-																row.value,
-																`${row.ariaNoun}をコピーしました`,
-															)
-														}
-														aria-label={`${row.ariaNoun} ${row.value} をコピー`}
-													>
-														{row.value}
-													</button>
-													{copiedKey === row.key ? (
-														<span
-															className="ml-2 text-xs text-white/55"
-															aria-hidden
-														>
-															コピーしました
-														</span>
-													) : null}
-												</p>
-											))}
-											<span
-												className="sr-only"
-												aria-live="polite"
-											>
-												{liveMessage}
-											</span>
-										</div>
-									</div>
-									<div className={styles.profileQrWrap}>
-										<Image
-											src="/qr-wuhu1sland2.webp"
-											alt="wuhu1s.land QR code"
-											width={280}
-											height={280}
-											sizes="(max-width: 479px) 100px, (max-width: 767px) 120px, 140px"
-										/>
-									</div>
-								</div>
-							</div>
+									<button
+										type="button"
+										className="about-social-link font-mono text-sm text-base-content"
+										onClick={() =>
+											copy(
+												row.key,
+												row.value,
+												`${row.ariaNoun}をコピーしました`,
+											)
+										}
+										aria-label={`${row.ariaNoun} ${row.value} をコピー`}
+									>
+										{row.value}
+									</button>
+									{copiedKey === row.key ? (
+										<span
+											className="text-xs text-primary"
+											aria-hidden="true"
+										>
+											コピーしました
+										</span>
+									) : null}
+								</li>
+							))}
+						</ul>
+						<span className="sr-only" aria-live="polite">
+							{liveMessage}
+						</span>
+						<div className="shrink-0">
+							<Image
+								src="/qr-wuhu1sland2.webp"
+								alt="wuhu1s.land QR code"
+								width={120}
+								height={120}
+								className="h-28 w-28 rounded-xl border border-base-content/12 object-cover"
+							/>
 						</div>
 					</div>
-				</div>
-			</div>
-		</div>
+				</section>
+			</main>
+		</SiteShell>
 	);
 }
