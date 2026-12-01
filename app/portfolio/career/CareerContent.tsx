@@ -1,133 +1,85 @@
 "use client";
 
-import ThemeToggle from "@/app/components/ThemeToggle";
-import { useTransitionRouter } from "@/app/hooks/useTransitionRouter";
-import { navigateHomeFromPortfolioOverlay } from "@/app/lib/homePortfolioNav";
-import { XMarkIcon as XIcon } from "@heroicons/react/24/outline";
+import SiteShell from "@/app/components/SiteShell";
+import { TransitionLink } from "@/app/components/TransitionLink";
+import { SITE_PUBLIC_HANDLE } from "@/app/lib/siteProfile";
 import { careerEvents } from "../careerEvents";
-import styles from "../portfolio.module.css";
 
 export default function CareerContent() {
-	const router = useTransitionRouter();
-
-	const handleBackgroundClick = (e: React.MouseEvent) => {
-		if (e.target === e.currentTarget) {
-			navigateHomeFromPortfolioOverlay(router);
-		}
-	};
-
 	return (
-		<div
-			className={`${styles.overlayContainer} cursor-pointer`}
-			onClick={handleBackgroundClick}
-			onKeyDown={(e) => {
-				if (e.key === "Escape") {
-					navigateHomeFromPortfolioOverlay(router);
-				}
-			}}
-			tabIndex={-1}
-		>
-			<ThemeToggle />
-			<div
-				className={`${styles.overlayContent} cursor-default`}
-				onClick={(e) => e.stopPropagation()}
-				onKeyDown={(e) => e.stopPropagation()}
-			>
-				<div className={styles.overlayPanel}>
-					<div className={styles.overlayBody}>
-						<button
-							type="button"
-							className={styles.overlayCloseButton}
-							onClick={() => navigateHomeFromPortfolioOverlay(router)}
-							aria-label="閉じる"
+		<SiteShell active="career">
+			<main className="flex flex-col gap-10">
+				<header className="space-y-3">
+					<p
+						className="about-rise text-base-content/45 text-sm"
+						style={{ "--i": 0 } as React.CSSProperties}
+					>
+						<TransitionLink
+							href="/"
+							className="hover:text-base-content hover:underline"
 						>
-							<XIcon className="w-5 h-5" />
-						</button>
+							{SITE_PUBLIC_HANDLE}
+						</TransitionLink>
+						<span aria-hidden="true"> / </span>
+						<span>career</span>
+					</p>
+					<h1
+						className="about-rise text-xl font-semibold tracking-tight"
+						style={{ "--i": 1 } as React.CSSProperties}
+					>
+						Career
+					</h1>
+					<p
+						className="about-rise text-base-content/55 text-[15px] leading-relaxed"
+						style={{ "--i": 2 } as React.CSSProperties}
+					>
+						これまでのインターンシップ・活動・資格のタイムラインです。
+					</p>
+				</header>
 
-						<h2 className={styles.overlayTitle}>
-							タイムライン
-						</h2>
-
-						<div
-							className={`${styles.timelineContainer} ${styles.timelineContainerLarge}`}
+				<ol className="relative border-l border-base-content/12 pl-6 space-y-10">
+					{careerEvents.map((event, index) => (
+						<li
+							key={`${event.date}-${event.title}`}
+							className="career-entry about-rise relative space-y-1.5"
+							style={{ "--i": index + 3 } as React.CSSProperties}
 						>
-							<div className={styles.timelineInner}>
-								{/* タイムライン（縦線） */}
-								<div className={styles.timelineLine} />
-
-								{/* イベント */}
-								<div className={styles.timelineItems}>
-									{careerEvents.map((event, index) => (
-										<div
-											key={`${event.date}-${index}`}
-											className={styles.timelineItem}
-										>
-											{/* アイコン */}
-											<div className="flex-shrink-0">
-												<div
-													className={
-														styles.timelineIcon
-													}
-												>
-													{event.icon}
-												</div>
-											</div>
-
-											{/* タイトルと説明 */}
-											<div
-												className={styles.timelineBody}
-											>
-												<p
-													className={
-														styles.timelineDate
-													}
-												>
-													{event.date}
-												</p>
-												{event.link ? (
-													<a
-														href={event.link}
-														target="_blank"
-														rel="noreferrer"
-														className={
-															styles.timelineTitleLink
-														}
-													>
-														<h3
-															className={
-																styles.timelineTitle
-															}
-														>
-															{event.title}
-														</h3>
-													</a>
-												) : (
-													<h3
-														className={
-															styles.timelineTitle
-														}
-													>
-														{event.title}
-													</h3>
-												)}
-												{event.description && (
-													<p
-														className={
-															styles.timelineDescription
-														}
-													>
-														{event.description}
-													</p>
-												)}
-											</div>
-										</div>
-									))}
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+							<span
+								className="career-dot absolute -left-[1.72rem] top-[0.42rem] h-2 w-2 rounded-full bg-base-content/40"
+								aria-hidden="true"
+							/>
+							<time className="block font-mono text-sm tabular-nums text-base-content/45">
+								{event.date}
+							</time>
+							{event.link ? (
+								<h2 className="text-[15px] font-medium leading-snug tracking-tight">
+									<a
+										href={event.link}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="unagi-link"
+									>
+										<span aria-hidden="true">
+											{event.icon}
+										</span>{" "}
+										{event.title}
+									</a>
+								</h2>
+							) : (
+								<h2 className="text-[15px] font-medium leading-snug tracking-tight">
+									<span aria-hidden="true">{event.icon}</span>{" "}
+									{event.title}
+								</h2>
+							)}
+							{event.description ? (
+								<p className="text-base-content/55 text-[15px] leading-relaxed">
+									{event.description}
+								</p>
+							) : null}
+						</li>
+					))}
+				</ol>
+			</main>
+		</SiteShell>
 	);
 }
