@@ -40,8 +40,8 @@ type OpenWindow = {
 	opener?: HTMLElement;
 	/** 開く直前に見えていた画像。小窓の画像はここから動いてくる */
 	from?: MorphFrom;
-	/** スマホでの現れ方。前後の作品へ送ったときは中身だけを替え、URLから直接来たときは動かさない */
-	enter?: "next" | "previous" | "direct";
+	/** URLから直接来た。スマホで、滑り込む動きをつけない */
+	direct?: boolean;
 	/** image は画像だけの大きな小窓、avatar はアバターが右下に来る小窓 */
 	kind?: "image" | "avatar";
 	/** 何枚ぶんずらして開くか */
@@ -61,17 +61,11 @@ const WindowsContext = createContext<{
 	openIds: ReadonlySet<string>;
 	/** 「戻る」「進む」で開き直せるよう、リンクの中身を届ける。返り値で取り消す */
 	register: (request: OpenRequest) => () => void;
-	/** 続けて見られる項目。スマホで前後に送る順 */
-	series: readonly string[];
-	/** 開いている項目を、同じ並びの前後の項目に替える */
-	step: (id: string, by: 1 | -1) => void;
 }>({
 	open: () => {},
 	close: () => {},
 	openIds: new Set(),
 	register: () => () => {},
-	series: [],
-	step: () => {},
 });
 
 export const useWindows = () => useContext(WindowsContext);
@@ -150,54 +144,6 @@ function TitleIcon({ src }: { src?: string }) {
 	);
 }
 
-/** スマホで項目を全画面に開いたときの、題名の部分 */
-function PhoneHead({ title, icon }: { title: string; icon?: string }) {
-	return (
-		<header className={styles.phoneHead}>
-			{icon === undefined ? null : (
-				<Image src={icon} alt="" width={40} height={40} />
-			)}
-			<h2>{title}</h2>
-		</header>
-	);
-}
-
-/** スマホの画面の下、親指の届くところの操作。一覧へ戻る、前後の作品へ送る */
-function PhoneFoot({ id, onClose }: { id: string; onClose: () => void }) {
-	const { series, step } = useWindows();
-	const index = series.indexOf(id);
-	return (
-		<nav className={styles.phoneFoot} aria-label="項目の移動">
-			<button type="button" onClick={onClose}>
-				← 一覧
-			</button>
-			{index < 0 ? null : (
-				<>
-					<button
-						type="button"
-						aria-label="前の作品"
-						disabled={index === 0}
-						onClick={() => step(id, -1)}
-					>
-						‹
-					</button>
-					<span>
-						{index + 1} / {series.length}
-					</span>
-					<button
-						type="button"
-						aria-label="次の作品"
-						disabled={index === series.length - 1}
-						onClick={() => step(id, 1)}
-					>
-						›
-					</button>
-				</>
-			)}
-		</nav>
-	);
-}
-
 function HomeWindow({
 	opened,
 	isTop,
@@ -212,7 +158,7 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-	const { id, title, icon, body, step, order, from, kind, enter } = opened;
+	const { id, title, icon, body, step, order, from, kind, direct } = opened;
 
 	// 描く前に始めて、プレビューが消えた瞬間を見せない
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに一度だけ
@@ -273,7 +219,7 @@ function HomeWindow({
 			className={styles.window}
 			data-kind={kind}
 			data-window={id}
-			data-enter={enter}
+			data-direct={direct ? "" : undefined}
 			aria-labelledby={titleId}
 			tabIndex={-1}
 			onPointerDownCapture={() => onRaise(id)}
@@ -301,11 +247,14 @@ function HomeWindow({
 						×
 					</button>
 				</div>
-				<div className={styles.windowBody}>
-					<PhoneHead title={title} icon={icon} />
-					{body}
-				</div>
-				<PhoneFoot id={id} onClose={() => onClose(id)} />
+				<div className={styles.windowBody}>{body}</div>
+				<button
+					type="button"
+					className={styles.phoneClose}
+					onClick={() => onClose(id)}
+				>
+					閉じる
+				</button>
 			</div>
 			{kind === "avatar" ? (
 				<AvatarSeat onPress={() => onRaise(id)} />
@@ -325,17 +274,15 @@ type Initial = Pick<
  */
 export default function HomeWindows({
 	initial,
-	series,
 	children,
 }: {
 	/** 最初から開いておく小窓。そのパスで直接来たとき */
 	initial?: Initial;
-	series: readonly string[];
 	children: ReactNode;
 }) {
 	const [windows, setWindows] = useState<OpenWindow[]>(() =>
 		initial
-			? added([], { ...initial, id: initial.href, enter: "direct" })
+			? added([], { ...initial, id: initial.href, direct: true })
 			: [],
 	);
 	const windowsRef = useRef(windows);
@@ -419,25 +366,6 @@ export default function HomeWindows({
 		[remove],
 	);
 
-	const step = useCallback(
-		(id: string, by: 1 | -1) => {
-			const next = linksRef.current.get(series[series.indexOf(id) + by]);
-			if (next === undefined) return;
-			const others = windowsRef.current.filter(
-				(each) => each.id !== id && each.id !== next.id,
-			);
-			show(
-				added(others, { ...next, enter: by > 0 ? "next" : "previous" }),
-			);
-			// 何作品見ても、「戻る」一回で一覧へ帰れるように
-			writeEntry("replace", {
-				ids: stackedIds(windowsRef.current),
-				back: readEntry()?.back,
-			});
-		},
-		[series, show],
-	);
-
 	useEffect(() => {
 		// 読み込み直したときは、前に開いていたほかの小窓は戻さない
 		writeEntry(
@@ -503,11 +431,9 @@ export default function HomeWindows({
 			open,
 			close,
 			register,
-			series,
-			step,
 			openIds: new Set(windows.map((each) => each.id)),
 		}),
-		[open, close, register, series, step, windows],
+		[open, close, register, windows],
 	);
 
 	return (

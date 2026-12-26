@@ -46,8 +46,6 @@ const workWindow = (work: Project) => ({
 	body: <WorkSummary work={work} />,
 });
 
-const workPaths = works.map((work) => workWindow(work).href);
-
 /** opened は、最初から開いておく小窓のパス */
 export default async function HomePage({ opened }: { opened?: string }) {
 	const articles = await getArticles();
@@ -62,7 +60,7 @@ export default async function HomePage({ opened }: { opened?: string }) {
 			</Suspense>
 			<ThemeToggle />
 
-			<HomeWindows initial={initial} series={workPaths}>
+			<HomeWindows initial={initial}>
 				<div className={styles.sheet}>
 					<header className={styles.header}>
 						<HomeTitle />

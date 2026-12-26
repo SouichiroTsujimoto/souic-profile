@@ -15,8 +15,6 @@
     --portfolio-chip-bg: #e4e4fa;
     /* 縦長の画像を置く台紙 */
     --mat: #f1f1f4;
-    /* 細い仕切り */
-    --hair: #e3e3e8;
 
     --sheet-width: 940px;
     --sheet-side: 32px;
@@ -47,7 +45,6 @@
     --line: #ececec;
     --portfolio-chip-bg: #35355a;
     --mat: #1b1b20;
-    --hair: #2a2a30;
 }
 
 .sheet {
@@ -713,8 +710,7 @@
 }
 
 /* スマホの全画面でだけ使う部分 */
-.phoneHead,
-.phoneFoot,
+.phoneClose,
 .phoneImages {
     display: none;
 }
@@ -841,10 +837,7 @@
         max-width: calc(14.5em + 23px);
     }
 
-    /*
-     * 項目は小窓ではなく、画面いっぱいの1ページとして開く。
-     * 中身は普通に縦に読み、操作は親指の届く下の帯にまとめる
-     */
+    /* 項目は小窓ではなく、画面いっぱいの普通のページとして開く。文字の大きさも一覧と同じ */
     .window,
     .window[data-kind="image"] {
         inset: 0;
@@ -855,8 +848,7 @@
         margin: 0;
         /* 広い画面で動かしたあとに狭めても、ずれないように */
         translate: none !important;
-        font-size: 15px;
-        line-height: 1.9;
+        font-size: 14px;
     }
 
     .windowFrame {
@@ -867,37 +859,38 @@
         animation: pageIn 0.28s cubic-bezier(0.2, 0.8, 0.25, 1);
     }
 
-    /* 前後の作品へ送ったときは、画面はそのままで中身だけ替える */
-    .window[data-enter] .windowFrame {
+    .window[data-direct] .windowFrame {
         animation: none;
     }
 
-    .window[data-enter="next"] .windowBody {
-        --from: 28px;
-
-        animation: stepIn 0.22s ease-out;
+    /* 題名は、一覧の行と同じ見た目の一行にする。閉じるのは下のボタンで */
+    .windowBar {
+        border: 0;
+        background: none;
+        cursor: default;
+        touch-action: auto;
+        user-select: text;
+        -webkit-user-select: text;
     }
 
-    .window[data-enter="previous"] .windowBody {
-        --from: -28px;
-
-        animation: stepIn 0.22s ease-out;
+    .windowBar h2 {
+        padding: 28px var(--sheet-side) 14px;
+        font-size: 14px;
     }
 
-    .windowBar,
+    .windowBar h2 > span {
+        white-space: normal;
+    }
+
+    .windowBar button,
     .gallery {
         display: none;
     }
 
     .windowBody {
         flex: 1;
-        padding: 28px 20px 40px;
+        padding: 0 var(--sheet-side) 32px;
         overflow-x: hidden;
-    }
-
-    /* 開いているあいだ、後ろの一覧は動かさない */
-    html:has(.window) {
-        overflow: hidden;
     }
 
     /* 最後まで送れば、リンクがアバターに隠れないように */
@@ -905,181 +898,78 @@
         padding-bottom: calc(var(--phone-seat) * 0.9);
     }
 
-    .phoneHead {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 20px;
+    /* 開いているあいだ、後ろの一覧は動かさない */
+    html:has(.window) {
+        overflow: hidden;
     }
 
-    .phoneHead img {
+    .phoneClose {
+        display: block;
         flex: none;
-        width: 40px;
-        height: 40px;
-        border-radius: 9px;
-    }
-
-    .phoneHead h2 {
-        margin: 0;
-        font-size: 21px;
-        font-weight: 400;
-        line-height: 1.35;
-        word-break: auto-phrase;
-    }
-
-    .phoneFoot {
-        display: flex;
-        flex: none;
-        align-items: stretch;
-        height: calc(56px + env(safe-area-inset-bottom));
+        height: calc(52px + env(safe-area-inset-bottom));
         padding-bottom: env(safe-area-inset-bottom);
         border-top: 1px solid var(--line);
-        font-size: 15px;
-        line-height: 1;
-    }
-
-    .phoneFoot button {
-        min-width: 60px;
         color: var(--link);
-        touch-action: manipulation;
-    }
-
-    .phoneFoot button:first-child {
-        margin-right: auto;
-        padding: 0 20px;
-    }
-
-    .phoneFoot button:not(:first-child) {
-        font-size: 26px;
-    }
-
-    .phoneFoot button:active {
-        background: var(--mat);
-    }
-
-    .phoneFoot button:disabled {
-        color: var(--faint);
-        opacity: 0.4;
-    }
-
-    .phoneFoot span {
-        align-self: center;
-        min-width: 52px;
-        color: var(--faint);
-        font-size: 13px;
-        font-variant-numeric: tabular-nums;
         text-align: center;
     }
 
-    /* 画像は画面の端まで使い、横に送る */
+    /* 画像は元の形のまま置く。何枚もあるときは、次の端を見せて横に送る */
     .phoneImages {
-        display: block;
-        margin: 0 -20px;
-    }
+        --widest: calc(100vw - var(--sheet-side) * 2);
 
-    .phoneStrip {
         display: flex;
+        align-items: flex-start;
         gap: 10px;
+        margin: 0 calc(var(--sheet-side) * -1);
+        padding: 0 var(--sheet-side);
         overflow-x: auto;
         overscroll-behavior-x: contain;
+        scroll-padding: 0 var(--sheet-side);
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
     }
 
-    .phoneStrip[data-several] {
-        padding: 0 20px;
-        scroll-padding: 0 20px;
+    .phoneImages[data-several] {
+        --widest: calc(100vw - var(--sheet-side) * 2 - 24px);
     }
 
-    .phoneImage {
-        position: relative;
+    .phoneImages img {
         flex: none;
-        width: 100%;
-        aspect-ratio: 4 / 3;
-        background: var(--mat);
-        scroll-snap-align: center;
+        width: min(var(--widest), 340px * var(--ratio));
+        max-width: none;
+        height: auto;
+        aspect-ratio: var(--ratio);
+        border: 1px solid var(--line);
+        scroll-snap-align: start;
     }
 
-    .phoneStrip[data-several] .phoneImage {
-        width: calc(100% - 20px);
-    }
-
-    .phoneImage img {
-        object-fit: contain;
-    }
-
-    .phoneDots {
-        display: flex;
-        justify-content: center;
-        gap: 8px;
-        margin: 12px 0 0;
-    }
-
-    .phoneDots span {
-        width: 6px;
-        height: 6px;
-        border-radius: 3px;
-        background: var(--faint);
-        opacity: 0.4;
-    }
-
-    .phoneDots span[data-current] {
-        background: var(--link);
-        opacity: 1;
-    }
-
-    .windowText {
-        margin-top: 20px;
-    }
-
-    .windowMeta {
-        margin-top: 16px;
-        font-size: 13px;
-    }
-
-    /* リンクは1行に一つ、行のどこを押してもよいように */
+    /* 見た目の間隔はほぼそのままで、指で押せる高さをとる */
     .windowLinks {
-        flex-direction: column;
-        gap: 0;
-        margin-top: 24px;
-        border-bottom: 1px solid var(--hair);
+        margin-top: 4px;
     }
 
-    .windowLinks li {
-        padding: 0;
-        border-top: 1px solid var(--hair);
-    }
-
-    .page .windowLinks a {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 50px;
-    }
-
-    .windowLinks a::after {
-        content: "↗";
-        color: var(--faint);
-    }
-
-    .facts {
-        gap: 14px 18px;
+    .windowLinks a,
+    .facts dd > a,
+    .copy {
+        display: inline-block;
+        padding: 8px 0;
     }
 
     .facts dd > a,
     .copy {
-        /* 見た目の間隔は変えずに、押せる範囲を広げる */
-        display: inline-block;
         margin: -8px 0;
-        padding: 8px 0;
     }
 
-    /* アバターは、下の帯の上に立つ */
+    .facts {
+        gap: 12px 18px;
+    }
+
+    /* アバターは、「閉じる」の上の線に立つ */
     .seat {
         --seat: var(--phone-seat);
 
         right: 0;
-        bottom: calc(57px + env(safe-area-inset-bottom) + var(--seat) * -0.026);
+        bottom: calc(52px + env(safe-area-inset-bottom) + var(--seat) * -0.026);
     }
 }
 
@@ -1089,16 +979,8 @@
     }
 }
 
-@keyframes stepIn {
-    from {
-        opacity: 0;
-        transform: translateX(var(--from));
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .windowFrame,
-    .windowBody {
+    .windowFrame {
         animation: none !important;
     }
 }
