@@ -126,6 +126,28 @@ function TitleIcon({ src }: { src?: string }) {
 	);
 }
 
+/** 下にまだ続きがあるか。画像が読み込まれて長さが変わったときも測り直す */
+function useMoreBelow() {
+	const ref = useRef<HTMLDivElement>(null);
+	const [more, setMore] = useState(false);
+	const measure = useCallback(() => {
+		const box = ref.current;
+		if (box === null) return;
+		setMore(box.scrollHeight - box.clientHeight - box.scrollTop > 1);
+	}, []);
+
+	useLayoutEffect(() => {
+		const box = ref.current;
+		if (box === null) return;
+		measure();
+		const observer = new ResizeObserver(measure);
+		for (const each of [box, ...box.children]) observer.observe(each);
+		return () => observer.disconnect();
+	}, [measure]);
+
+	return { ref, more, measure };
+}
+
 function HomeWindow({
 	opened,
 	isTop,
@@ -140,6 +162,7 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
+	const { ref: bodyRef, more, measure } = useMoreBelow();
 	const { id, title, icon, body, step, order, from, kind } = opened;
 
 	// 描く前に始めて、プレビューが消えた瞬間を見せない
@@ -213,7 +236,10 @@ function HomeWindow({
 				} as React.CSSProperties
 			}
 		>
-			<div className={styles.windowFrame}>
+			<div
+				className={styles.windowFrame}
+				data-more={more ? "" : undefined}
+			>
 				<div className={styles.windowBar} onPointerDown={startDrag}>
 					<h2 id={titleId}>
 						<TitleIcon src={icon} />
@@ -228,7 +254,13 @@ function HomeWindow({
 						×
 					</button>
 				</div>
-				<div className={styles.windowBody}>{body}</div>
+				<div
+					ref={bodyRef}
+					className={styles.windowBody}
+					onScroll={measure}
+				>
+					{body}
+				</div>
 			</div>
 			{kind === "avatar" ? (
 				<AvatarSeat onPress={() => onRaise(id)} />

@@ -844,7 +844,10 @@
         inset: 0;
         z-index: 200;
         display: block;
+        background: rgb(0 0 0 / 0.5);
         touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        animation: dim 0.14s ease-out;
     }
 
     .window,
@@ -860,9 +863,15 @@
     }
 
     .windowFrame {
-        /* 外を押せるよう、上下にも必ず余白を残す */
-        max-height: 80svh;
+        /* 内容の長さによらず同じ高さ。外を押せるよう、上下にも余白を残す */
+        height: 72svh;
+        max-height: none;
         box-shadow: none;
+    }
+
+    /* 下に続きがあるあいだは、下の枠だけ点線にする */
+    .windowFrame[data-more] {
+        border-bottom-style: dashed;
     }
 
     .windowBar {
@@ -887,6 +896,7 @@
     }
 
     .windowBody {
+        flex: 1;
         container-type: inline-size;
         padding: 0 16px 14px;
         overflow-x: hidden;
@@ -957,6 +967,12 @@
 
     .seat {
         --seat: clamp(100px, 19svh, 136px);
+    }
+}
+
+@keyframes dim {
+    from {
+        opacity: 0;
     }
 }
 
