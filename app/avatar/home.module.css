@@ -65,6 +65,56 @@
     outline-offset: 2px;
 }
 
+/* リンクやボタンに吸い付くカーソル（MagneticCursor.tsx） */
+
+.cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100000;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* つかむ・動かすなど、標準のカーソルに意味がある場所は、それぞれの指定のまま残る */
+.page[data-cursor="magnetic"],
+.page[data-cursor="magnetic"] :where(a, button) {
+    cursor: none;
+}
+
+/* 包む板があるので、下線は要らない */
+.page[data-cursor="magnetic"] a:hover,
+.page[data-cursor="magnetic"] .copy:hover {
+    text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    /* 文字ごと引っ張れるように */
+    .page a {
+        display: inline-block;
+    }
+
+    /* 折り返した作品名でも、日付は最後の行の隣に置く */
+    .list li {
+        display: flex;
+        align-items: last baseline;
+    }
+
+    .list .date {
+        flex: none;
+    }
+
+    /* 折り返す作品名の幅。広いと、日付が文字から離れてしまう */
+    .works .list a {
+        max-width: 13.5em;
+    }
+}
+
 /* 題字 */
 
 .header {
@@ -366,6 +416,12 @@
 .windowBar button:hover {
     background: var(--ink);
     color: var(--paper);
+}
+
+/* 吸い付くカーソルの板が見えるよう、反転させない */
+.page[data-cursor="magnetic"] .windowBar button:hover {
+    background: var(--paper);
+    color: var(--ink);
 }
 
 .windowBar button:focus-visible {

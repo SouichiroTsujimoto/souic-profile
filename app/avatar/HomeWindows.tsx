@@ -141,6 +141,7 @@ function HomeWindow({
 					type="button"
 					onClick={() => onClose(id)}
 					aria-label="閉じる"
+					data-hug="inside"
 				>
 					×
 				</button>

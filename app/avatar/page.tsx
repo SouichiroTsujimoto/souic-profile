@@ -12,6 +12,7 @@ import HomeAvatar from "./HomeAvatar";
 import HomePreview from "./HomePreview";
 import HomeTitle from "./HomeTitle";
 import HomeWindows, { WindowLink } from "./HomeWindows";
+import MagneticCursor from "./MagneticCursor";
 import ProfileSummary from "./ProfileSummary";
 import WorkSummary from "./WorkSummary";
 import styles from "./home.module.css";
@@ -171,6 +172,7 @@ export default async function HomePage() {
 					) : null}
 				</div>
 			</HomeWindows>
+			<MagneticCursor />
 		</main>
 	);
 }
