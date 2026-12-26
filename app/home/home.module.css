@@ -124,7 +124,7 @@
 }
 
 /* ライト・ダークの切り替えは、題字の1行目と高さを（ボタンの高さは28px）、線の右端と右端を揃える */
-.page > button {
+.page > button:not(.outside) {
     position: absolute;
     top: calc(var(--sheet-top) + (var(--name-size) * 1.15 - 28px) / 2);
     right: var(--sheet-right);
@@ -709,8 +709,8 @@
     list-style: none;
 }
 
-/* スマホの全画面でだけ使う部分 */
-.phoneClose,
+/* スマホでだけ使う部分 */
+.outside,
 .phoneImages {
     display: none;
 }
@@ -722,8 +722,6 @@
 @media (max-width: 859px) {
     .page {
         --sheet-side: 20px;
-        /* プロフィールで立つアバターの大きさ。背の低い画面では小さく */
-        --phone-seat: clamp(100px, min(43vw, 19svh), 220px);
         --sheet-top: 28px;
         --name-size: min(5.8vw, 26px);
 
@@ -837,44 +835,45 @@
         max-width: calc(14.5em + 23px);
     }
 
-    /* 項目は小窓ではなく、画面いっぱいの普通のページとして開く。文字の大きさも一覧と同じ */
+    /*
+     * 小窓は、外枠だけの動かないモーダルとして中央に出す。閉じるボタンはなく、外を押すと閉じる。
+     * 文字の大きさも一覧と同じ
+     */
+    .outside {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: block;
+        touch-action: none;
+    }
+
     .window,
     .window[data-kind="image"] {
         inset: 0;
-        width: 100%;
-        max-width: none;
-        height: 100%;
-        max-height: none;
-        margin: 0;
-        /* 広い画面で動かしたあとに狭めても、ずれないように */
+        width: calc(100vw - var(--sheet-side) * 2);
+        max-width: 540px;
+        height: fit-content;
+        margin: auto;
+        /* 広い画面で動かしたあとに狭めても、中央に戻す */
         translate: none !important;
         font-size: 14px;
     }
 
     .windowFrame {
-        height: 100%;
-        max-height: none;
-        border: 0;
+        /* 外を押せるよう、上下にも必ず余白を残す */
+        max-height: 80svh;
         box-shadow: none;
-        animation: pageIn 0.28s cubic-bezier(0.2, 0.8, 0.25, 1);
     }
 
-    .window[data-direct] .windowFrame {
-        animation: none;
-    }
-
-    /* 題名は、一覧の行と同じ見た目の一行にする。閉じるのは下のボタンで */
     .windowBar {
         border: 0;
         background: none;
         cursor: default;
         touch-action: auto;
-        user-select: text;
-        -webkit-user-select: text;
     }
 
     .windowBar h2 {
-        padding: 28px var(--sheet-side) 14px;
+        padding: 14px 16px 10px;
         font-size: 14px;
     }
 
@@ -888,49 +887,41 @@
     }
 
     .windowBody {
-        flex: 1;
-        padding: 0 var(--sheet-side) 32px;
+        container-type: inline-size;
+        padding: 0 16px 14px;
         overflow-x: hidden;
     }
 
-    /* 最後まで送れば、リンクがアバターに隠れないように */
-    .window[data-kind="avatar"] .windowBody {
-        padding-bottom: calc(var(--phone-seat) * 0.9);
+    /* 小さい画面でも、最後まで送ればリンクがアバターに隠れないように */
+    @media (max-height: 640px), (max-width: 359px) {
+        .window[data-kind="avatar"] .windowBody {
+            padding-bottom: 104px;
+        }
     }
 
-    /* 開いているあいだ、後ろの一覧は動かさない */
+    /* 開いているあいだ、後ろのページは動かさない */
     html:has(.window) {
         overflow: hidden;
     }
 
-    .phoneClose {
-        display: block;
-        flex: none;
-        height: calc(52px + env(safe-area-inset-bottom));
-        padding-bottom: env(safe-area-inset-bottom);
-        border-top: 1px solid var(--line);
-        color: var(--link);
-        text-align: center;
-    }
-
     /* 画像は元の形のまま置く。何枚もあるときは、次の端を見せて横に送る */
     .phoneImages {
-        --widest: calc(100vw - var(--sheet-side) * 2);
+        --widest: 100cqw;
 
         display: flex;
         align-items: flex-start;
         gap: 10px;
-        margin: 0 calc(var(--sheet-side) * -1);
-        padding: 0 var(--sheet-side);
+        margin: 0 -16px;
+        padding: 0 16px;
         overflow-x: auto;
         overscroll-behavior-x: contain;
-        scroll-padding: 0 var(--sheet-side);
+        scroll-padding: 0 16px;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
     }
 
     .phoneImages[data-several] {
-        --widest: calc(100vw - var(--sheet-side) * 2 - 24px);
+        --widest: calc(100cqw - 24px);
     }
 
     .phoneImages img {
@@ -964,18 +955,8 @@
         gap: 12px 18px;
     }
 
-    /* アバターは、「閉じる」の上の線に立つ */
     .seat {
-        --seat: var(--phone-seat);
-
-        right: 0;
-        bottom: calc(52px + env(safe-area-inset-bottom) + var(--seat) * -0.026);
-    }
-}
-
-@keyframes pageIn {
-    from {
-        transform: translateX(100%);
+        --seat: clamp(100px, 19svh, 136px);
     }
 }
 

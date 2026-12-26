@@ -40,8 +40,6 @@ type OpenWindow = {
 	opener?: HTMLElement;
 	/** 開く直前に見えていた画像。小窓の画像はここから動いてくる */
 	from?: MorphFrom;
-	/** URLから直接来た。スマホで、滑り込む動きをつけない */
-	direct?: boolean;
 	/** image は画像だけの大きな小窓、avatar はアバターが右下に来る小窓 */
 	kind?: "image" | "avatar";
 	/** 何枚ぶんずらして開くか */
@@ -98,22 +96,6 @@ function leaveImage(closing: OpenWindow | undefined): void {
 	if (frame) morphBack(frame, closing.opener, styles.flying);
 }
 
-/** スマホで一覧へ戻るとき、画面を右へ滑らせる。終わってから閉じる */
-function slideAway(id: string): Promise<unknown> | undefined {
-	const frame = document.querySelector<HTMLElement>(
-		`[data-window="${CSS.escape(id)}"] > :first-child`,
-	);
-	const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	if (frame === null || still || !isNarrow()) return;
-	return frame
-		.animate([{}, { transform: "translateX(100%)" }], {
-			duration: 200,
-			easing: "cubic-bezier(0.4, 0, 0.7, 0.4)",
-			fill: "forwards",
-		})
-		.finished.catch(() => {});
-}
-
 const raised = (windows: OpenWindow[], id: string): OpenWindow[] => {
 	const top = topmost(windows);
 	if (top === undefined || top.id === id) return windows;
@@ -158,7 +140,7 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-	const { id, title, icon, body, step, order, from, kind, direct } = opened;
+	const { id, title, icon, body, step, order, from, kind } = opened;
 
 	// 描く前に始めて、プレビューが消えた瞬間を見せない
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに一度だけ
@@ -179,7 +161,7 @@ function HomeWindow({
 	/** タイトルバーをつかんで動かす。バーが画面の外へ出ない範囲まで */
 	const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
 		const frame = frameRef.current;
-		if (event.button !== 0 || frame === null) return;
+		if (event.button !== 0 || frame === null || isNarrow()) return;
 		if ((event.target as Element).closest("button")) return;
 		const bar = event.currentTarget;
 		const { pointerId, clientX, clientY } = event;
@@ -219,7 +201,6 @@ function HomeWindow({
 			className={styles.window}
 			data-kind={kind}
 			data-window={id}
-			data-direct={direct ? "" : undefined}
 			aria-labelledby={titleId}
 			tabIndex={-1}
 			onPointerDownCapture={() => onRaise(id)}
@@ -248,13 +229,6 @@ function HomeWindow({
 					</button>
 				</div>
 				<div className={styles.windowBody}>{body}</div>
-				<button
-					type="button"
-					className={styles.phoneClose}
-					onClick={() => onClose(id)}
-				>
-					閉じる
-				</button>
 			</div>
 			{kind === "avatar" ? (
 				<AvatarSeat onPress={() => onRaise(id)} />
@@ -281,9 +255,7 @@ export default function HomeWindows({
 	children: ReactNode;
 }) {
 	const [windows, setWindows] = useState<OpenWindow[]>(() =>
-		initial
-			? added([], { ...initial, id: initial.href, direct: true })
-			: [],
+		initial ? added([], { ...initial, id: initial.href }) : [],
 	);
 	const windowsRef = useRef(windows);
 	const linksRef = useRef(new Map<string, OpenRequest>());
@@ -331,7 +303,7 @@ export default function HomeWindows({
 		[show],
 	);
 
-	const remove = useCallback(
+	const close = useCallback(
 		(id: string) => {
 			const closing = windowsRef.current.find((each) => each.id === id);
 			if (closing === undefined) return;
@@ -355,15 +327,6 @@ export default function HomeWindows({
 			} else writeEntry("replace", { ids, back });
 		},
 		[show],
-	);
-
-	const close = useCallback(
-		(id: string) => {
-			const leaving = slideAway(id);
-			if (leaving === undefined) remove(id);
-			else leaving.then(() => remove(id));
-		},
-		[remove],
 	);
 
 	useEffect(() => {
@@ -425,6 +388,22 @@ export default function HomeWindows({
 		return () => document.removeEventListener("keydown", onKeyDown);
 	}, [anyOpen, close]);
 
+	// スマホでは、開いているあいだ後ろのページを動かさない。CSS だけでは、中身が短くて
+	// スクロールしない小窓や、小窓の外をなぞったときに、後ろへ伝わる端末がある
+	useEffect(() => {
+		if (!anyOpen) return;
+		const hold = (event: TouchEvent) => {
+			if (!isNarrow() || event.touches.length > 1) return;
+			const target = event.target as Element;
+			const body = target.closest(`.${styles.windowBody}`);
+			const scrolls = body && body.scrollHeight > body.clientHeight;
+			const slides = target.closest(`.${styles.phoneImages}`);
+			if (!scrolls && !slides) event.preventDefault();
+		};
+		document.addEventListener("touchmove", hold, { passive: false });
+		return () => document.removeEventListener("touchmove", hold);
+	}, [anyOpen]);
+
 	const topId = topmost(windows)?.id;
 	const value = useMemo(
 		() => ({
@@ -439,6 +418,15 @@ export default function HomeWindows({
 	return (
 		<WindowsContext.Provider value={value}>
 			{children}
+			{topId === undefined ? null : (
+				<button
+					type="button"
+					className={styles.outside}
+					aria-label="閉じる"
+					tabIndex={-1}
+					onClick={() => close(topId)}
+				/>
+			)}
 			{windows.map((each) => (
 				<HomeWindow
 					key={each.id}
