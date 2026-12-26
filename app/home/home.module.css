@@ -16,6 +16,8 @@
     /* 縦長の画像を置く台紙 */
     --mat: #f1f1f4;
 
+    --sheet-width: 940px;
+    --sheet-side: 32px;
     --sheet-top: 56px;
     --name-size: 26px;
 
@@ -48,9 +50,9 @@
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    max-width: 940px;
+    max-width: var(--sheet-width);
     margin: 0 auto;
-    padding: var(--sheet-top) 32px 72px;
+    padding: var(--sheet-top) var(--sheet-side) 72px;
 }
 
 .page a {
@@ -117,10 +119,11 @@
     }
 }
 
-/* ライト・ダークの切り替えは、題字の1行目と高さを揃える（ボタンの高さは28px） */
+/* ライト・ダークの切り替えは、題字の1行目と高さを（ボタンの高さは28px）、線の右端と右端を揃える */
 .page > button:not(.backdrop) {
     position: absolute;
     top: calc(var(--sheet-top) + (var(--name-size) * 1.15 - 28px) / 2);
+    right: calc(max(0px, (100% - var(--sheet-width)) / 2) + var(--sheet-side));
 }
 
 /* 題字 */
@@ -345,6 +348,11 @@
     text-align: right;
 }
 
+.page .banner,
+.page .banner:visited {
+    color: #111111;
+}
+
 .page .banner {
     display: flex;
     align-items: center;
@@ -355,7 +363,6 @@
     overflow: hidden;
     border: 1px solid #111111;
     background: #ffffff;
-    color: #111111;
     font-family: var(--mincho);
     font-size: 16px;
 }
@@ -713,6 +720,7 @@
  */
 @media (max-width: 859px) {
     .page {
+        --sheet-side: 20px;
         --sheet-top: 28px;
         --name-size: min(5.8vw, 26px);
 
@@ -724,7 +732,7 @@
 
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows: none;
-        padding: var(--sheet-top) 20px 44px;
+        padding: var(--sheet-top) var(--sheet-side) 44px;
     }
 
     .header {
