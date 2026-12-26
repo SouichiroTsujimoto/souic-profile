@@ -133,6 +133,8 @@ export function morphBack(
 	const large = frame.querySelector<HTMLImageElement>("[data-morph-target]");
 	const small = opener.isConnected ? opener.querySelector("img") : null;
 	if (!large || !small) return;
+	// そのあいだに別の画像へ切り替えていたら、戻る先がない
+	if (large.dataset.image !== small.dataset.image) return;
 	// まだ開く途中なら、飛んでいる画像の今の位置から引き返す
 	const from = visibleImage(flights.get(large)?.flying ?? large);
 	if (from) fly(from, small, className);

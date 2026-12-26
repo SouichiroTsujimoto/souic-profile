@@ -1,5 +1,5 @@
 import type { Project } from "@/app/portfolio/projects";
-import WorkImage from "./WorkImage";
+import WorkImages from "./WorkImages";
 import styles from "./home.module.css";
 
 function externalLinks(work: Project): { href: string; label: string }[] {
@@ -22,7 +22,7 @@ export default function WorkSummary({ work }: { work: Project }) {
 	return (
 		<>
 			{work.images.length > 0 ? (
-				<WorkImage src={work.images[0]} title={work.title} />
+				<WorkImages images={work.images} title={work.title} />
 			) : null}
 			<p className={styles.windowText}>{work.description}</p>
 			<p className={styles.windowMeta}>

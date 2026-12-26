@@ -197,13 +197,6 @@
     word-break: keep-all;
 }
 
-/* 傾いたアバターが重なっても、文字は手前に */
-.works .list a,
-.works .date {
-    position: relative;
-    z-index: 1;
-}
-
 /* 作品名や記事名に触れると、線の上のあいた場所に、線の向こうから画像がせり上がる */
 .shot {
     display: none;
@@ -324,6 +317,8 @@
 
 .figure {
     position: relative;
+    /* 傾いたり動いたりして文字に重なるときは、アバターが手前 */
+    z-index: 2;
     grid-area: 1 / 2 / 3 / 3;
     align-self: end;
     justify-self: end;
@@ -606,6 +601,55 @@
 
 .page[data-cursor="magnetic"] .largeImage {
     cursor: zoom-out;
+}
+
+/* 何枚もあるときは台紙の大きさを決めておき、切り替えても小窓の形が変わらないようにする */
+.gallery {
+    container-type: inline-size;
+}
+
+.windowImage[data-several] {
+    --height: min(340px, 100cqw * 2 / 3);
+
+    display: grid;
+    place-items: center;
+    height: var(--height);
+}
+
+.windowImage[data-several] img {
+    width: min(100%, var(--height) * var(--ratio));
+}
+
+.thumbs {
+    display: flex;
+    gap: 9px;
+    margin: 9px 3px 0;
+}
+
+.thumb {
+    width: 64px;
+    height: 44px;
+    border: 1px solid var(--line);
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+.thumb:hover,
+.thumb[aria-pressed="true"] {
+    box-shadow: 0 0 0 1px var(--paper), 0 0 0 3px var(--link);
+}
+
+.thumb[aria-pressed="true"] {
+    outline: 2px solid var(--link);
+    outline-offset: 1px;
+}
+
+.thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
 }
 
 .windowImage:focus-visible,
