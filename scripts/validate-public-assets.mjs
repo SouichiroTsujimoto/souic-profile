@@ -10,7 +10,6 @@ const sources = [
 	"app/home/SiteIcon.tsx",
 	"app/lib/siteProfile.ts",
 	"app/home/HomePage.tsx",
-	"app/portfolio/profile/ProfileContent.tsx",
 ];
 
 const quotedAssetRe =

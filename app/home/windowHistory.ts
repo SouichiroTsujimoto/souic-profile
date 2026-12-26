@@ -1,9 +1,9 @@
 /**
- * 開いている小窓とブラウザの履歴をつなぐ。履歴の一件ごとに、そのとき開いていた小窓を（開いた順に）覚えておく。
+ * 開いている小窓とブラウザの履歴をつなぐ。履歴の一件ごとに、そのとき開いていた小窓を（奥から手前の順に）覚えておく。
  * トップページの中だけの移動なので、Next.js のルーターには渡さず、ここだけで扱う
  */
 type Entry = {
-	/** 開いた順の小窓 */
+	/** 奥から手前への順の小窓 */
 	ids: string[];
 	/** 一つ前の履歴で開いていた小窓。このタブで続けて開いたときだけ分かる */
 	back?: string[];
@@ -13,7 +13,7 @@ const KEY = "homeWindows";
 
 export const readEntry = (): Entry | undefined => history.state?.[KEY];
 
-/** 最後に開いた、URL を持つ小窓。なければトップページ */
+/** URL を持つ中でいちばん手前の小窓。なければトップページ */
 const pathOf = (ids: string[]): string =>
 	ids.findLast((id) => id.startsWith("/")) ?? "/";
 

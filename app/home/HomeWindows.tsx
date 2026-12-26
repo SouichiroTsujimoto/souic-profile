@@ -43,11 +43,9 @@ type OpenWindow = {
 	step: number;
 	/** 大きいほど手前 */
 	order: number;
-	/** 大きいほど後から開いた。手前に出しただけでは変わらない */
-	seq: number;
 };
 
-type OpenRequest = Omit<OpenWindow, "step" | "order" | "seq">;
+type OpenRequest = Omit<OpenWindow, "step" | "order">;
 
 /** ずらす枚数の上限。これを超えたら最初の位置に戻る */
 const MAX_STEPS = 6;
@@ -73,12 +71,9 @@ const topmost = (windows: OpenWindow[]): OpenWindow | undefined =>
 		undefined,
 	);
 
-/** 開いた順の id */
-const openedIds = (windows: OpenWindow[]): string[] =>
-	[...windows].sort((a, b) => a.seq - b.seq).map((each) => each.id);
-
-const nextSeq = (windows: OpenWindow[]): number =>
-	Math.max(0, ...windows.map((each) => each.seq)) + 1;
+/** 奥から手前への順の id */
+const stackedIds = (windows: OpenWindow[]): string[] =>
+	[...windows].sort((a, b) => a.order - b.order).map((each) => each.id);
 
 const added = (windows: OpenWindow[], next: OpenRequest): OpenWindow[] => [
 	...windows,
@@ -86,7 +81,6 @@ const added = (windows: OpenWindow[], next: OpenRequest): OpenWindow[] => [
 		...next,
 		step: freeStep(windows),
 		order: (topmost(windows)?.order ?? 0) + 1,
-		seq: nextSeq(windows),
 	},
 ];
 
@@ -227,7 +221,7 @@ type Initial = Pick<WindowLinkProps, "href" | "title" | "body" | "kind">;
 
 /**
  * 小窓をいくつでも同時に開けるようにする。中の WindowLink から開く。
- * URL はいつも、最後に開いた小窓のパスになる
+ * URL はいつも、いちばん手前の小窓のパスになる
  */
 export default function HomeWindows({
 	initial,
@@ -260,18 +254,10 @@ export default function HomeWindows({
 	const open = useCallback(
 		(next: OpenRequest) => {
 			const all = windowsRef.current;
-			const before = openedIds(all);
+			const before = stackedIds(all);
 			const isOpen = all.some((each) => each.id === next.id);
-			show(
-				isOpen
-					? raised(all, next.id).map((each) =>
-							each.id === next.id
-								? { ...each, seq: nextSeq(all) }
-								: each,
-						)
-					: added(all, next),
-			);
-			const ids = openedIds(windowsRef.current);
+			show(isOpen ? raised(all, next.id) : added(all, next));
+			const ids = stackedIds(windowsRef.current);
 			if (!sameIds(ids, before)) {
 				writeEntry("push", { ids, back: before });
 			}
@@ -282,7 +268,14 @@ export default function HomeWindows({
 	const raise = useCallback(
 		(id: string) => {
 			const next = raised(windowsRef.current, id);
-			if (next !== windowsRef.current) show(next);
+			if (next === windowsRef.current) return;
+			show(next);
+			// 新しく開いたわけではないので履歴は増やさず、URL だけ合わせる
+			if (returningRef.current) return;
+			writeEntry("replace", {
+				ids: stackedIds(next),
+				back: readEntry()?.back,
+			});
 		},
 		[show],
 	);
@@ -302,7 +295,7 @@ export default function HomeWindows({
 			}
 
 			if (returningRef.current) return;
-			const ids = openedIds(rest);
+			const ids = stackedIds(rest);
 			const back = readEntry()?.back;
 			// 開く前の状態に戻るだけなら履歴も戻し、「戻る」の空振りを増やさない
 			if (back && sameIds(back, ids)) {
@@ -317,11 +310,11 @@ export default function HomeWindows({
 		// 読み込み直したときは、前に開いていたほかの小窓は戻さない
 		writeEntry(
 			"replace",
-			{ ids: openedIds(windowsRef.current) },
+			{ ids: stackedIds(windowsRef.current) },
 			initial?.href ?? location.href,
 		);
 		return onTraverse(() => {
-			const current = openedIds(windowsRef.current);
+			const current = stackedIds(windowsRef.current);
 			const ids = readEntry()?.ids ?? [];
 			if (returningRef.current) {
 				returningRef.current = false;
@@ -345,21 +338,21 @@ export default function HomeWindows({
 					}, kept)
 					.map((each) => ({
 						...each,
-						seq: ids.indexOf(each.id) + 1,
+						order: ids.indexOf(each.id) + 1,
 					})),
 			);
 		});
 	}, [initial?.href, show]);
 
 	// タブの題名も、URL と同じ小窓に合わせる
-	const lastOpened = windows
+	const frontTitle = windows
 		.filter((each) => each.id.startsWith("/"))
-		.sort((a, b) => b.seq - a.seq)[0]?.title;
+		.sort((a, b) => b.order - a.order)[0]?.title;
 	useEffect(() => {
-		document.title = lastOpened
-			? windowTitle(lastOpened)
+		document.title = frontTitle
+			? windowTitle(frontTitle)
 			: SITE_PUBLIC_HANDLE;
-	}, [lastOpened]);
+	}, [frontTitle]);
 
 	const anyOpen = windows.length > 0;
 	useEffect(() => {
