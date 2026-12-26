@@ -13,6 +13,7 @@ import HomePreview from "./HomePreview";
 import HomeTitle from "./HomeTitle";
 import HomeWindows, { WindowLink } from "./HomeWindows";
 import MagneticCursor from "./MagneticCursor";
+import PreviewMotionToggle from "./PreviewMotionToggle";
 import ProfileSummary from "./ProfileSummary";
 import WorkSummary from "./WorkSummary";
 import styles from "./home.module.css";
@@ -172,6 +173,7 @@ export default async function HomePage() {
 					) : null}
 				</div>
 			</HomeWindows>
+			<PreviewMotionToggle />
 			<MagneticCursor />
 		</main>
 	);

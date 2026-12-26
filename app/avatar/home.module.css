@@ -133,14 +133,14 @@
 
 .name {
     display: block;
-    font-size: 58px;
+    font-size: 46px;
     line-height: 1.15;
 }
 
 .reading {
     display: block;
-    margin-top: 2px;
-    font-size: 12px;
+    margin-top: 4px;
+    font-size: 17px;
     line-height: 1.4;
     text-align: right;
 }
@@ -180,7 +180,7 @@
     display: none;
     position: absolute;
     bottom: 0;
-    left: 212px;
+    left: 234px;
     width: 310px;
     /* 線より下にはみ出した部分を隠す */
     overflow: hidden;
@@ -221,14 +221,47 @@
         visibility: hidden;
     }
 
+    /* マウスを使っているあいだは、フォーカスでは出さない（小窓を閉じた直後に、触れていない項目が出てしまう） */
     .list li:hover > .shot,
-    .list a:focus-visible ~ .shot {
+    .page:not([data-cursor]) .list a:focus-visible ~ .shot {
         visibility: visible;
     }
 
     .list li:hover > .shot > *,
-    .list a:focus-visible ~ .shot > * {
+    .page:not([data-cursor]) .list a:focus-visible ~ .shot > * {
         animation: emerge 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+
+    /* 小窓を開いているあいだは出さない */
+    .page:has(.window) .list li > .shot {
+        visibility: hidden !important;
+    }
+
+    .page[data-preview-motion="off"] .list li > .shot > * {
+        animation: none !important;
+    }
+}
+
+/* 演出の ON/OFF（見比べる用、PreviewMotionToggle.tsx） */
+.motionToggle {
+    position: fixed;
+    right: 20px;
+    bottom: 16px;
+    z-index: 100;
+    display: none;
+    color: var(--faint);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.motionToggle:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (min-width: 860px) {
+    .motionToggle {
+        display: block;
     }
 }
 
@@ -527,7 +560,7 @@
     }
 
     .name {
-        font-size: min(12vw, 54px);
+        font-size: min(10.5vw, 44px);
     }
 
     .figure {
