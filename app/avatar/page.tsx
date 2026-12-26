@@ -48,6 +48,7 @@ export default async function HomePage() {
 									href="/portfolio/profile"
 									title="プロフィール"
 									body={<ProfileSummary />}
+									kind="avatar"
 								/>
 							</li>
 							<li>

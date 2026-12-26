@@ -264,6 +264,11 @@ function attach(page: HTMLElement, cursor: HTMLElement): () => void {
 		if (event.relatedTarget === null) leave();
 	};
 
+	/** キーボードで辿り始めたら、フォーカスの枠線に任せる */
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key === "Tab") giveBack();
+	};
+
 	const ends = new AbortController();
 	const watch = { capture: true, passive: true, signal: ends.signal };
 	window.addEventListener("pointermove", onMove, watch);
@@ -271,6 +276,7 @@ function attach(page: HTMLElement, cursor: HTMLElement): () => void {
 	window.addEventListener("pointerup", onUp, watch);
 	window.addEventListener("pointercancel", onUp, watch);
 	document.addEventListener("pointerout", onOut, watch);
+	window.addEventListener("keydown", onKeyDown, watch);
 	document.addEventListener("dragstart", leave, watch);
 	// 小窓の開閉やスクロールで、マウスを動かさなくても下にあるものが変わる
 	for (const type of ["click", "keyup", "scroll", "resize"]) {

@@ -9,9 +9,11 @@ import {
 	useEffect,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
+import { AvatarSeat } from "./HomeAvatar";
 import styles from "./home.module.css";
 import { type MorphFrom, morphInto, visiblePreview } from "./morphImage";
 
@@ -24,8 +26,10 @@ type OpenWindow = {
 	body: ReactNode;
 	/** 閉じたときにフォーカスを返す先 */
 	opener: HTMLElement;
-	/** 開く直前に見えていたプレビュー画像。小窓の画像はここから動いてくる */
+	/** 開く直前に見えていた画像。小窓の画像はここから動いてくる */
 	from?: MorphFrom;
+	/** image は画像だけの大きな小窓、avatar はアバターが右下に来る小窓 */
+	kind?: "image" | "avatar";
 	/** 何枚ぶんずらして開くか */
 	step: number;
 	/** 大きいほど手前 */
@@ -37,7 +41,13 @@ type OpenRequest = Omit<OpenWindow, "step" | "order">;
 /** ずらす枚数の上限。これを超えたら最初の位置に戻る */
 const MAX_STEPS = 6;
 
-const OpenContext = createContext<(opened: OpenRequest) => void>(() => {});
+const WindowsContext = createContext<{
+	open: (request: OpenRequest) => void;
+	close: (id: string) => void;
+	openIds: ReadonlySet<string>;
+}>({ open: () => {}, close: () => {}, openIds: new Set() });
+
+export const useWindows = () => useContext(WindowsContext);
 
 const topmost = (windows: OpenWindow[]): OpenWindow | undefined =>
 	windows.reduce<OpenWindow | undefined>(
@@ -75,7 +85,7 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-	const { id, title, body, step, order, from } = opened;
+	const { id, title, body, step, order, from, kind } = opened;
 
 	// 描く前に始めて、プレビューが消えた瞬間を見せない
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに一度だけ
@@ -134,6 +144,7 @@ function HomeWindow({
 			ref={frameRef}
 			open
 			className={styles.window}
+			data-kind={kind}
 			aria-labelledby={titleId}
 			tabIndex={-1}
 			onPointerDownCapture={() => onRaise(id)}
@@ -146,18 +157,23 @@ function HomeWindow({
 				} as React.CSSProperties
 			}
 		>
-			<div className={styles.windowBar} onPointerDown={startDrag}>
-				<h2 id={titleId}>{title}</h2>
-				<button
-					type="button"
-					onClick={() => onClose(id)}
-					aria-label="閉じる"
-					data-hug="inside"
-				>
-					×
-				</button>
+			<div className={styles.windowFrame}>
+				<div className={styles.windowBar} onPointerDown={startDrag}>
+					<h2 id={titleId}>{title}</h2>
+					<button
+						type="button"
+						onClick={() => onClose(id)}
+						aria-label="閉じる"
+						data-hug="inside"
+					>
+						×
+					</button>
+				</div>
+				<div className={styles.windowBody}>{body}</div>
 			</div>
-			<div className={styles.windowBody}>{body}</div>
+			{kind === "avatar" ? (
+				<AvatarSeat onPress={() => onRaise(id)} />
+			) : null}
 		</dialog>
 	);
 }
@@ -205,9 +221,17 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 	}, [anyOpen, close]);
 
 	const topId = topmost(windows)?.id;
+	const value = useMemo(
+		() => ({
+			open,
+			close,
+			openIds: new Set(windows.map((each) => each.id)),
+		}),
+		[open, close, windows],
+	);
 
 	return (
-		<OpenContext.Provider value={open}>
+		<WindowsContext.Provider value={value}>
 			{children}
 			{windows.map((each) => (
 				<HomeWindow
@@ -218,7 +242,7 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 					onClose={close}
 				/>
 			))}
-		</OpenContext.Provider>
+		</WindowsContext.Provider>
 	);
 }
 
@@ -227,13 +251,20 @@ export function WindowLink({
 	href,
 	title,
 	body,
-}: { href: string; title: string; body: ReactNode }) {
-	const open = useContext(OpenContext);
+	kind,
+}: {
+	href: string;
+	title: string;
+	body: ReactNode;
+	kind?: OpenWindow["kind"];
+}) {
+	const { open, openIds } = useWindows();
 
 	return (
 		<NextLink
 			href={href}
 			aria-haspopup="dialog"
+			data-open={openIds.has(href) ? "" : undefined}
 			onClick={(event) => {
 				if (
 					event.metaKey ||
@@ -248,6 +279,7 @@ export function WindowLink({
 					id: href,
 					title,
 					body,
+					kind,
 					opener: event.currentTarget,
 					from: visiblePreview(event.currentTarget),
 				});

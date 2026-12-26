@@ -1,4 +1,4 @@
-/** 小窓を開く直前に見えていたプレビュー画像と、その見えていた範囲 */
+/** 小窓を開く直前に見えていた画像と、その見えていた範囲 */
 export type MorphFrom = {
 	src: string;
 	left: number;
@@ -13,29 +13,31 @@ const MOVE: KeyframeAnimationOptions = {
 	fill: "forwards",
 };
 
-/** リンクの隣で見えているプレビュー画像。出ていなければ undefined */
-export function visiblePreview(link: HTMLElement): MorphFrom | undefined {
-	const image = link
-		.closest("li")
-		?.querySelector<HTMLImageElement>("[data-preview] img");
-	const frame = image?.parentElement;
-	if (!image?.complete || image.naturalWidth === 0 || !frame) return;
+/** 見えている画像の、今の位置と大きさ。見えていなければ undefined */
+export function visibleImage(
+	image: HTMLImageElement | null | undefined,
+): MorphFrom | undefined {
+	if (!image?.complete || image.naturalWidth === 0) return;
 	if (getComputedStyle(image).visibility !== "visible") return;
-	const box = image.getBoundingClientRect();
+	const { left, top, width, height } = image.getBoundingClientRect();
+	if (width === 0 || height === 0) return;
+	return { src: image.currentSrc, left, top, width, height };
+}
+
+/** リンクの隣で見えているプレビュー画像 */
+export function visiblePreview(link: HTMLElement): MorphFrom | undefined {
+	const frame = link.closest("li")?.querySelector("[data-preview]");
+	const box = visibleImage(frame?.querySelector("img"));
+	if (!frame || !box) return;
 	// せり上がる途中なら、線より上に出ている分だけ
-	const height = frame.getBoundingClientRect().bottom - box.top;
-	if (box.width === 0 || height < 1) return;
-	return {
-		src: image.currentSrc,
-		left: box.left,
-		top: box.top,
-		width: box.width,
-		height: Math.min(box.height, height),
-	};
+	const risen = frame.getBoundingClientRect().bottom - box.top;
+	return risen < 1
+		? undefined
+		: { ...box, height: Math.min(box.height, risen) };
 }
 
 /**
- * プレビュー画像を、小窓の中の画像の位置と大きさまで動かす。どちらも上端を基準に切り抜いているので、
+ * 開く前に見えていた画像を、小窓の中の画像の位置と大きさまで動かす。縦横比が同じなので、
  * 枠の大きさを変えるだけで見え方がつながる。返り値は後始末
  */
 export function morphInto(

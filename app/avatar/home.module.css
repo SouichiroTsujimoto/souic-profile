@@ -13,6 +13,8 @@
     --line: #111111;
     /* 共通のテーマ切り替えを、このページの色に合わせる */
     --portfolio-chip-bg: #e4e4fa;
+    /* 縦長の画像を置く台紙 */
+    --mat: #f1f1f4;
 
     min-height: 100vh;
     min-height: 100svh;
@@ -32,6 +34,7 @@
     --visited: #d08cf0;
     --line: #ececec;
     --portfolio-chip-bg: #35355a;
+    --mat: #1b1b20;
 }
 
 .sheet {
@@ -87,7 +90,12 @@
     cursor: none;
 }
 
-/* 包む板があるので、下線は要らない */
+/* 包む板があるので、枠線と下線は要らない。Tab キーを使い始めたら、カーソルごと標準に戻る */
+.page[data-cursor="magnetic"] a:focus-visible,
+.page[data-cursor="magnetic"] button:focus-visible {
+    outline: none;
+}
+
 .page[data-cursor="magnetic"] a:hover,
 .page[data-cursor="magnetic"] .copy:hover {
     text-decoration: none;
@@ -169,10 +177,16 @@
 .works {
     grid-area: 2 / 1 / 3 / 2;
     position: relative;
-    z-index: 1;
     padding-bottom: 28px;
     /* 長い作品名は、語の途中ではなく空白で折り返す */
     word-break: keep-all;
+}
+
+/* 傾いたアバターが重なっても、文字は手前に */
+.works .list a,
+.works .date {
+    position: relative;
+    z-index: 1;
 }
 
 /* 作品名や記事名に触れると、線の上のあいた場所に、線の向こうから画像がせり上がる */
@@ -182,18 +196,20 @@
     bottom: 0;
     left: 234px;
     width: 310px;
+    /* 開いている小窓に重なっても見えるように */
+    z-index: 80000;
     /* 線より下にはみ出した部分を隠す */
     overflow: hidden;
     pointer-events: none;
 }
 
+/* 切らずに全体を、幅と高さの上限に収める */
 .shot img {
     display: block;
-    width: 100%;
+    width: min(100%, 320px * var(--ratio));
     height: auto;
-    max-height: 320px;
-    object-fit: cover;
-    object-position: top;
+    margin: 0 auto;
+    aspect-ratio: var(--ratio);
     border: 1px solid var(--line);
     border-bottom: 0;
     background: var(--paper);
@@ -232,8 +248,13 @@
         animation: emerge 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
     }
 
-    /* 小窓を開いているあいだは出さない */
-    .page:has(.window) .list li > .shot {
+    /* 小窓の上に出るときは、下の辺にも枠を付ける */
+    .page:has(.window) .shot > * {
+        border-bottom: 1px solid var(--line);
+    }
+
+    /* もう小窓で開いている作品は出さない */
+    .list a[data-open] ~ .shot {
         visibility: hidden !important;
     }
 
@@ -274,6 +295,7 @@
 /* アバターと地面 */
 
 .figure {
+    position: relative;
     grid-area: 1 / 2 / 3 / 3;
     align-self: end;
     justify-self: end;
@@ -372,21 +394,46 @@
     right: 0;
     bottom: auto;
     left: 0;
-    display: flex;
-    flex-direction: column;
     width: min(540px, 100vw - 24px);
     height: fit-content;
-    max-height: min(680px, 100svh - var(--top) - var(--shift) - 16px);
     margin: 0 auto;
     padding: 0;
-    border: 1px solid var(--line);
-    background: var(--paper);
+    /* 右下のアバターが、枠からはみ出したり、枠の外から来たりできるように */
+    overflow: visible;
+    background: none;
     color: var(--ink);
-    box-shadow: 4px 4px 0 rgb(0 0 0 / 0.16);
     font-size: 13px;
     line-height: 1.8;
     word-break: normal;
+}
+
+/* 枠と中身。ふわっと現れるのはここだけで、右下のアバターは消えない */
+.windowFrame {
+    display: flex;
+    flex-direction: column;
+    max-height: min(720px, 100svh - var(--top) - var(--shift) - 16px);
+    border: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: 4px 4px 0 rgb(0 0 0 / 0.16);
     animation: appear 0.14s ease-out;
+}
+
+/* 画像だけの小窓は、画面に収まるいちばん大きな幅にする */
+.window[data-kind="image"] {
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+}
+
+/* アバターの席。靴底を枠の下端に合わせる */
+.seat {
+    --seat: 184px;
+
+    position: absolute;
+    right: 6px;
+    bottom: calc(var(--seat) * -0.026);
+    width: var(--seat);
+    height: var(--seat);
+    pointer-events: none;
 }
 
 @keyframes appear {
@@ -399,7 +446,13 @@
 @media (min-width: 860px) {
     .window {
         --top: 72px;
+    }
 
+    .window[data-kind="image"] {
+        --top: 24px;
+    }
+
+    .window:not([data-kind="image"]) {
         right: auto;
         left: calc(50% - 232px + var(--shift));
     }
@@ -469,14 +522,52 @@
     overscroll-behavior: contain;
 }
 
+/* 切らずに全体を収める。幅が余る縦長の画像は、台紙の中央に置く */
 .windowImage {
     display: block;
     width: 100%;
+    background: var(--mat);
+    cursor: zoom-in;
+}
+
+.windowImage img {
+    display: block;
+    width: min(100%, 340px * var(--ratio));
     height: auto;
-    max-height: 260px;
-    object-fit: cover;
-    object-position: top;
+    margin: 0 auto;
+    aspect-ratio: var(--ratio);
     border: 1px solid var(--line);
+}
+
+.window[data-kind="image"] .windowBody {
+    padding: 0;
+}
+
+.largeImage {
+    display: block;
+    cursor: zoom-out;
+}
+
+.largeImage img {
+    display: block;
+    width: min(100vw - 26px, 1200px, (100svh - var(--top) - var(--shift) - 60px) * var(--ratio));
+    max-width: none;
+    height: auto;
+    aspect-ratio: var(--ratio);
+}
+
+.page[data-cursor="magnetic"] .windowImage {
+    cursor: zoom-in;
+}
+
+.page[data-cursor="magnetic"] .largeImage {
+    cursor: zoom-out;
+}
+
+.windowImage:focus-visible,
+.largeImage:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
 }
 
 .windowText {
@@ -571,7 +662,7 @@
     }
 
     .name {
-        font-size: min(10.5vw, 44px);
+        font-size: min(5.8vw, 26px);
     }
 
     .figure {
@@ -643,11 +734,15 @@
     .windowBar button {
         width: 48px;
     }
+
+    .seat {
+        --seat: 136px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .shot > *,
-    .window {
+    .windowFrame {
         animation: none !important;
     }
 }
