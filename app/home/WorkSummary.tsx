@@ -1,4 +1,5 @@
 import type { Project } from "@/app/portfolio/projects";
+import PhoneImages from "./PhoneImages";
 import WorkImages from "./WorkImages";
 import styles from "./home.module.css";
 
@@ -22,11 +23,14 @@ export default function WorkSummary({ work }: { work: Project }) {
 	return (
 		<>
 			{work.images.length > 0 ? (
-				<WorkImages
-					images={work.images}
-					title={work.title}
-					icon={work.icon}
-				/>
+				<>
+					<WorkImages
+						images={work.images}
+						title={work.title}
+						icon={work.icon}
+					/>
+					<PhoneImages images={work.images} title={work.title} />
+				</>
 			) : null}
 			<p className={styles.windowText}>{work.description}</p>
 			<p className={styles.windowMeta}>

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useWindows } from "./HomeWindows";
 import styles from "./home.module.css";
 import { useImageRatio } from "./imageRatio";
-import { isNarrow } from "./isNarrow";
 import { visibleImage } from "./morphImage";
 
 type Props = { src: string; title: string };
@@ -128,9 +127,7 @@ export default function WorkImages({
 				data-several={several ? "" : undefined}
 				aria-label={`${title}の画像を拡大`}
 				aria-haspopup="dialog"
-				onClick={(event) => {
-					// 狭い画面では、拡大しても大きくならない
-					if (isNarrow()) return;
+				onClick={(event) =>
 					open({
 						id,
 						title: `${title} - 画像`,
@@ -141,8 +138,8 @@ export default function WorkImages({
 						from: visibleImage(
 							event.currentTarget.querySelector("img"),
 						),
-					});
-				}}
+					})
+				}
 			>
 				<MainImage
 					key={src}
