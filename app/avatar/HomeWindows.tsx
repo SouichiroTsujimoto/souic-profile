@@ -8,10 +8,12 @@ import {
 	useContext,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import styles from "./home.module.css";
+import { type MorphFrom, morphInto, visiblePreview } from "./morphImage";
 
 type Offset = { x: number; y: number };
 
@@ -22,18 +24,20 @@ type OpenWindow = {
 	body: ReactNode;
 	/** 閉じたときにフォーカスを返す先 */
 	opener: HTMLElement;
+	/** 開く直前に見えていたプレビュー画像。小窓の画像はここから動いてくる */
+	from?: MorphFrom;
 	/** 何枚ぶんずらして開くか */
 	step: number;
 	/** 大きいほど手前 */
 	order: number;
 };
 
+type OpenRequest = Omit<OpenWindow, "step" | "order">;
+
 /** ずらす枚数の上限。これを超えたら最初の位置に戻る */
 const MAX_STEPS = 6;
 
-const OpenContext = createContext<
-	(opened: Pick<OpenWindow, "id" | "title" | "body" | "opener">) => void
->(() => {});
+const OpenContext = createContext<(opened: OpenRequest) => void>(() => {});
 
 const topmost = (windows: OpenWindow[]): OpenWindow | undefined =>
 	windows.reduce<OpenWindow | undefined>(
@@ -71,7 +75,14 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-	const { id, title, body, step, order } = opened;
+	const { id, title, body, step, order, from } = opened;
+
+	// 描く前に始めて、プレビューが消えた瞬間を見せない
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに一度だけ
+	useLayoutEffect(() => {
+		if (from === undefined || frameRef.current === null) return;
+		return morphInto(frameRef.current, from, styles.flying);
+	}, []);
 
 	// 開いたときと、一覧から選び直して手前に来たとき
 	useEffect(() => {
@@ -158,7 +169,7 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 	windowsRef.current = windows;
 
 	const open = useCallback(
-		(next: Pick<OpenWindow, "id" | "title" | "body" | "opener">) =>
+		(next: OpenRequest) =>
 			setWindows((all) => {
 				if (all.some((each) => each.id === next.id)) {
 					return raised(all, next.id);
@@ -233,7 +244,13 @@ export function WindowLink({
 					return;
 				}
 				event.preventDefault();
-				open({ id: href, title, body, opener: event.currentTarget });
+				open({
+					id: href,
+					title,
+					body,
+					opener: event.currentTarget,
+					from: visiblePreview(event.currentTarget),
+				});
 			}}
 		>
 			{title}

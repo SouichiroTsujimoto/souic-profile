@@ -8,7 +8,7 @@ export default function HomePreview({
 }: { src?: string; emoji?: string }) {
 	if (src === undefined && emoji === undefined) return null;
 	return (
-		<span className={styles.shot} aria-hidden="true">
+		<span className={styles.shot} aria-hidden="true" data-preview="">
 			{src === undefined ? (
 				<span className={styles.shotEmoji}>{emoji}</span>
 			) : (

@@ -30,6 +30,7 @@ export default function WorkSummary({ work }: { work: Project }) {
 					height={650}
 					sizes="(max-width: 600px) 92vw, 520px"
 					className={styles.windowImage}
+					data-morph-target=""
 				/>
 			) : null}
 			<p className={styles.windowText}>{work.description}</p>

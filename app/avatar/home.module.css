@@ -491,6 +491,17 @@
     font-size: 11px;
 }
 
+/* プレビューから小窓へ動いている途中の画像（morphImage.ts） */
+.flying {
+    position: fixed;
+    z-index: 90000;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    pointer-events: none;
+}
+
 /* プロフィールと経歴の、見出しと中身の並び */
 .facts {
     display: grid;
