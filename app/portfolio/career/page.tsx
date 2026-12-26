@@ -1,12 +1,13 @@
+import HomePage from "@/app/home/HomePage";
+import { shareMetadata } from "@/app/lib/shareMetadata";
 import { CAREER_PAGE_METADATA_DESCRIPTION } from "@/app/lib/siteProfile";
-import type { Metadata } from "next";
-import CareerContent from "./CareerContent";
 
-export const metadata: Metadata = {
-	title: "Career | Portfolio",
+export const metadata = shareMetadata({
+	path: "/portfolio/career",
+	title: "経歴",
 	description: CAREER_PAGE_METADATA_DESCRIPTION,
-};
+});
 
 export default function CareerPage() {
-	return <CareerContent />;
+	return <HomePage opened="/portfolio/career" />;
 }

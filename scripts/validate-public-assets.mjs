@@ -9,7 +9,7 @@ const sources = [
 	"app/portfolio/projects.ts",
 	"app/home/SiteIcon.tsx",
 	"app/lib/siteProfile.ts",
-	"app/page.tsx",
+	"app/home/HomePage.tsx",
 	"app/portfolio/profile/ProfileContent.tsx",
 ];
 

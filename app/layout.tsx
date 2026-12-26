@@ -8,6 +8,7 @@ import Providers from "./components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
+	metadataBase: new URL("https://wuhu1s.land"),
 	title: SITE_PUBLIC_HANDLE,
 	description: SITE_METADATA_DESCRIPTION,
 	icons: { icon: SITE_PROFILE_AVATAR_SRC },
@@ -37,9 +38,15 @@ export default function RootLayout({
 				/>
 				<link rel="dns-prefetch" href="https://res.cloudinary.com" />
 				<link rel="dns-prefetch" href="https://static.zenn.studio" />
-				<link rel="dns-prefetch" href="https://qiita-user-contents.imgix.net" />
+				<link
+					rel="dns-prefetch"
+					href="https://qiita-user-contents.imgix.net"
+				/>
 				<link rel="dns-prefetch" href="https://assets.st-note.com" />
-				<link rel="dns-prefetch" href="https://ogimage.blog.st-hatena.com" />
+				<link
+					rel="dns-prefetch"
+					href="https://ogimage.blog.st-hatena.com"
+				/>
 			</head>
 			<body>
 				<Providers>{children}</Providers>

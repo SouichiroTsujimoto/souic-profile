@@ -1,5 +1,7 @@
 "use client";
 
+import { windowTitle } from "@/app/lib/shareMetadata";
+import { SITE_PUBLIC_HANDLE } from "@/app/lib/siteProfile";
 import Image from "next/image";
 import NextLink from "next/link";
 import {
@@ -22,6 +24,7 @@ import {
 	morphInto,
 	visiblePreview,
 } from "./morphImage";
+import { onTraverse, readEntry, sameIds, writeEntry } from "./windowHistory";
 
 type Offset = { x: number; y: number };
 
@@ -30,8 +33,8 @@ type OpenWindow = {
 	id: string;
 	title: string;
 	body: ReactNode;
-	/** 閉じたときにフォーカスを返す先 */
-	opener: HTMLElement;
+	/** 閉じたときにフォーカスを返す先。URLから直接開いたときはない */
+	opener?: HTMLElement;
 	/** 開く直前に見えていた画像。小窓の画像はここから動いてくる */
 	from?: MorphFrom;
 	/** image は画像だけの大きな小窓、avatar はアバターが右下に来る小窓 */
@@ -40,9 +43,11 @@ type OpenWindow = {
 	step: number;
 	/** 大きいほど手前 */
 	order: number;
+	/** 大きいほど後から開いた。手前に出しただけでは変わらない */
+	seq: number;
 };
 
-type OpenRequest = Omit<OpenWindow, "step" | "order">;
+type OpenRequest = Omit<OpenWindow, "step" | "order" | "seq">;
 
 /** ずらす枚数の上限。これを超えたら最初の位置に戻る */
 const MAX_STEPS = 6;
@@ -51,7 +56,14 @@ const WindowsContext = createContext<{
 	open: (request: OpenRequest) => void;
 	close: (id: string) => void;
 	openIds: ReadonlySet<string>;
-}>({ open: () => {}, close: () => {}, openIds: new Set() });
+	/** 「戻る」「進む」で開き直せるよう、リンクの中身を届ける。返り値で取り消す */
+	register: (request: OpenRequest) => () => void;
+}>({
+	open: () => {},
+	close: () => {},
+	openIds: new Set(),
+	register: () => () => {},
+});
 
 export const useWindows = () => useContext(WindowsContext);
 
@@ -60,6 +72,32 @@ const topmost = (windows: OpenWindow[]): OpenWindow | undefined =>
 		(top, each) => (top && top.order > each.order ? top : each),
 		undefined,
 	);
+
+/** 開いた順の id */
+const openedIds = (windows: OpenWindow[]): string[] =>
+	[...windows].sort((a, b) => a.seq - b.seq).map((each) => each.id);
+
+const nextSeq = (windows: OpenWindow[]): number =>
+	Math.max(0, ...windows.map((each) => each.seq)) + 1;
+
+const added = (windows: OpenWindow[], next: OpenRequest): OpenWindow[] => [
+	...windows,
+	{
+		...next,
+		step: freeStep(windows),
+		order: (topmost(windows)?.order ?? 0) + 1,
+		seq: nextSeq(windows),
+	},
+];
+
+/** 画像だけの小窓なら、消える前に元の画像へ戻す動きを始める */
+function leaveImage(closing: OpenWindow | undefined): void {
+	if (closing?.kind !== "image" || !closing.opener) return;
+	const frame = document.querySelector(
+		`[data-window="${CSS.escape(closing.id)}"]`,
+	);
+	if (frame) morphBack(frame, closing.opener, styles.flying);
+}
 
 const raised = (windows: OpenWindow[], id: string): OpenWindow[] => {
 	const top = topmost(windows);
@@ -185,42 +223,143 @@ function HomeWindow({
 	);
 }
 
-/** 小窓をいくつでも同時に開けるようにする。中の WindowLink から開く */
-export default function HomeWindows({ children }: { children: ReactNode }) {
-	const [windows, setWindows] = useState<OpenWindow[]>([]);
+type Initial = Pick<WindowLinkProps, "href" | "title" | "body" | "kind">;
+
+/**
+ * 小窓をいくつでも同時に開けるようにする。中の WindowLink から開く。
+ * URL はいつも、最後に開いた小窓のパスになる
+ */
+export default function HomeWindows({
+	initial,
+	children,
+}: {
+	/** 最初から開いておく小窓。そのパスで直接来たとき */
+	initial?: Initial;
+	children: ReactNode;
+}) {
+	const [windows, setWindows] = useState<OpenWindow[]>(() =>
+		initial ? added([], { ...initial, id: initial.href }) : [],
+	);
 	const windowsRef = useRef(windows);
-	windowsRef.current = windows;
+	const linksRef = useRef(new Map<string, OpenRequest>());
+	/** 閉じるために自分で「戻る」を呼び、その知らせを待っているあいだ true */
+	const returningRef = useRef(false);
+
+	const show = useCallback((next: OpenWindow[]) => {
+		windowsRef.current = next;
+		setWindows(next);
+	}, []);
+
+	const register = useCallback((request: OpenRequest) => {
+		linksRef.current.set(request.id, request);
+		return () => {
+			linksRef.current.delete(request.id);
+		};
+	}, []);
 
 	const open = useCallback(
-		(next: OpenRequest) =>
-			setWindows((all) => {
-				if (all.some((each) => each.id === next.id)) {
-					return raised(all, next.id);
-				}
-				const order = (topmost(all)?.order ?? 0) + 1;
-				return [...all, { ...next, step: freeStep(all), order }];
-			}),
-		[],
+		(next: OpenRequest) => {
+			const all = windowsRef.current;
+			const before = openedIds(all);
+			const isOpen = all.some((each) => each.id === next.id);
+			show(
+				isOpen
+					? raised(all, next.id).map((each) =>
+							each.id === next.id
+								? { ...each, seq: nextSeq(all) }
+								: each,
+						)
+					: added(all, next),
+			);
+			const ids = openedIds(windowsRef.current);
+			if (!sameIds(ids, before)) {
+				writeEntry("push", { ids, back: before });
+			}
+		},
+		[show],
 	);
 
 	const raise = useCallback(
-		(id: string) => setWindows((all) => raised(all, id)),
-		[],
+		(id: string) => {
+			const next = raised(windowsRef.current, id);
+			if (next !== windowsRef.current) show(next);
+		},
+		[show],
 	);
 
-	const close = useCallback((id: string) => {
-		const closing = windowsRef.current.find((each) => each.id === id);
-		const rest = windowsRef.current.filter((each) => each.id !== id);
-		if (closing?.kind === "image") {
-			const frame = document.querySelector(
-				`[data-window="${CSS.escape(id)}"]`,
+	const close = useCallback(
+		(id: string) => {
+			const closing = windowsRef.current.find((each) => each.id === id);
+			if (closing === undefined) return;
+			leaveImage(closing);
+			const rest = windowsRef.current.filter((each) => each.id !== id);
+			show(rest);
+			// ほかに開いていれば、次に手前の小窓が自分でフォーカスを受け取る
+			if (rest.length === 0) {
+				const opener =
+					closing.opener ?? linksRef.current.get(id)?.opener;
+				opener?.focus({ preventScroll: true });
+			}
+
+			if (returningRef.current) return;
+			const ids = openedIds(rest);
+			const back = readEntry()?.back;
+			// 開く前の状態に戻るだけなら履歴も戻し、「戻る」の空振りを増やさない
+			if (back && sameIds(back, ids)) {
+				returningRef.current = true;
+				history.back();
+			} else writeEntry("replace", { ids, back });
+		},
+		[show],
+	);
+
+	useEffect(() => {
+		// 読み込み直したときは、前に開いていたほかの小窓は戻さない
+		writeEntry(
+			"replace",
+			{ ids: openedIds(windowsRef.current) },
+			initial?.href ?? location.href,
+		);
+		return onTraverse(() => {
+			const current = openedIds(windowsRef.current);
+			const ids = readEntry()?.ids ?? [];
+			if (returningRef.current) {
+				returningRef.current = false;
+				// 戻るのを待つあいだに、さらに開け閉めされていた
+				if (!sameIds(ids, current)) {
+					writeEntry("replace", { ids: current });
+				}
+				return;
+			}
+			const kept = windowsRef.current.filter((each) => {
+				if (ids.includes(each.id)) return true;
+				leaveImage(each);
+				return false;
+			});
+			show(
+				ids
+					.reduce((all, id) => {
+						const link = linksRef.current.get(id);
+						const isOpen = all.some((each) => each.id === id);
+						return isOpen || !link ? all : added(all, link);
+					}, kept)
+					.map((each) => ({
+						...each,
+						seq: ids.indexOf(each.id) + 1,
+					})),
 			);
-			if (frame) morphBack(frame, closing.opener, styles.flying);
-		}
-		setWindows(rest);
-		// ほかに開いていれば、次に手前の小窓が自分でフォーカスを受け取る
-		if (rest.length === 0) closing?.opener.focus({ preventScroll: true });
-	}, []);
+		});
+	}, [initial?.href, show]);
+
+	// タブの題名も、URL と同じ小窓に合わせる
+	const lastOpened = windows
+		.filter((each) => each.id.startsWith("/"))
+		.sort((a, b) => b.seq - a.seq)[0]?.title;
+	useEffect(() => {
+		document.title = lastOpened
+			? windowTitle(lastOpened)
+			: SITE_PUBLIC_HANDLE;
+	}, [lastOpened]);
 
 	const anyOpen = windows.length > 0;
 	useEffect(() => {
@@ -238,9 +377,10 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 		() => ({
 			open,
 			close,
+			register,
 			openIds: new Set(windows.map((each) => each.id)),
 		}),
-		[open, close, windows],
+		[open, close, register, windows],
 	);
 
 	return (
@@ -268,25 +408,35 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 	);
 }
 
-/** 押すと小窓が開くリンク。別タブで開くなどの操作は、ふつうのリンクとして働く */
-export function WindowLink({
-	href,
-	title,
-	body,
-	icon,
-	kind,
-}: {
+type WindowLinkProps = {
 	href: string;
 	title: string;
 	body: ReactNode;
 	/** 名前の左に出すアイコン */
 	icon?: string;
 	kind?: OpenWindow["kind"];
-}) {
-	const { open, openIds } = useWindows();
+};
+
+/** 押すと小窓が開くリンク。別タブで開くなどの操作は、ふつうのリンクとして働く */
+export function WindowLink({ href, title, body, icon, kind }: WindowLinkProps) {
+	const { open, openIds, register } = useWindows();
+	const linkRef = useRef<HTMLAnchorElement>(null);
+
+	useEffect(
+		() =>
+			register({
+				id: href,
+				title,
+				body,
+				kind,
+				opener: linkRef.current ?? undefined,
+			}),
+		[register, href, title, body, kind],
+	);
 
 	return (
 		<NextLink
+			ref={linkRef}
 			href={href}
 			aria-haspopup="dialog"
 			data-open={openIds.has(href) ? "" : undefined}
