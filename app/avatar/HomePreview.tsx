@@ -1,7 +1,7 @@
 import Image from "next/image";
 import styles from "./home.module.css";
 
-/** リンクに触れているあいだ、線の上に立つ画像。リンクと同じ li の中に置く */
+/** リンクに触れているあいだ、線の向こうからせり上がる画像。リンクと同じ li の中に置く */
 export default function HomePreview({
 	src,
 	emoji,

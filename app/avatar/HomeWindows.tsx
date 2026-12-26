@@ -1,0 +1,241 @@
+"use client";
+
+import NextLink from "next/link";
+import {
+	type ReactNode,
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
+import styles from "./home.module.css";
+
+type Offset = { x: number; y: number };
+
+type OpenWindow = {
+	/** 同じリンクからは一枚だけ開く */
+	id: string;
+	title: string;
+	body: ReactNode;
+	/** 閉じたときにフォーカスを返す先 */
+	opener: HTMLElement;
+	/** 何枚ぶんずらして開くか */
+	step: number;
+	/** 大きいほど手前 */
+	order: number;
+};
+
+/** ずらす枚数の上限。これを超えたら最初の位置に戻る */
+const MAX_STEPS = 6;
+
+const OpenContext = createContext<
+	(opened: Pick<OpenWindow, "id" | "title" | "body" | "opener">) => void
+>(() => {});
+
+const topmost = (windows: OpenWindow[]): OpenWindow | undefined =>
+	windows.reduce<OpenWindow | undefined>(
+		(top, each) => (top && top.order > each.order ? top : each),
+		undefined,
+	);
+
+const raised = (windows: OpenWindow[], id: string): OpenWindow[] => {
+	const top = topmost(windows);
+	if (top === undefined || top.id === id) return windows;
+	return windows.map((each) =>
+		each.id === id ? { ...each, order: top.order + 1 } : each,
+	);
+};
+
+/** 前の小窓に重なりきらないよう、空いているいちばん浅い段を使う */
+const freeStep = (windows: OpenWindow[]): number => {
+	for (let step = 0; step < MAX_STEPS; step++) {
+		if (!windows.some((each) => each.step === step)) return step;
+	}
+	return windows.length % MAX_STEPS;
+};
+
+function HomeWindow({
+	opened,
+	isTop,
+	onRaise,
+	onClose,
+}: {
+	opened: OpenWindow;
+	isTop: boolean;
+	onRaise: (id: string) => void;
+	onClose: (id: string) => void;
+}) {
+	const titleId = useId();
+	const frameRef = useRef<HTMLDialogElement>(null);
+	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
+	const { id, title, body, step, order } = opened;
+
+	// 開いたときと、一覧から選び直して手前に来たとき
+	useEffect(() => {
+		const frame = frameRef.current;
+		if (!isTop || frame === null) return;
+		if (!frame.contains(document.activeElement)) {
+			frame.focus({ preventScroll: true });
+		}
+	}, [isTop]);
+
+	/** タイトルバーをつかんで動かす。バーが画面の外へ出ない範囲まで */
+	const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+		const frame = frameRef.current;
+		if (event.button !== 0 || frame === null) return;
+		if ((event.target as Element).closest("button")) return;
+		const bar = event.currentTarget;
+		const { pointerId, clientX, clientY } = event;
+		const box = frame.getBoundingClientRect();
+		const within = (value: number, min: number, max: number) =>
+			Math.max(min, Math.min(max, value));
+		const move = (to: PointerEvent) => {
+			if (to.pointerId !== pointerId) return;
+			const left = within(
+				box.left + to.clientX - clientX,
+				80 - box.width,
+				window.innerWidth - 80,
+			);
+			const top = within(
+				box.top + to.clientY - clientY,
+				0,
+				window.innerHeight - bar.offsetHeight,
+			);
+			setOffset({
+				x: offset.x + left - box.left,
+				y: offset.y + top - box.top,
+			});
+		};
+		const ends = new AbortController();
+		const { signal } = ends;
+		bar.setPointerCapture(pointerId);
+		bar.addEventListener("pointermove", move, { signal });
+		bar.addEventListener("lostpointercapture", () => ends.abort(), {
+			signal,
+		});
+	};
+
+	return (
+		<dialog
+			ref={frameRef}
+			open
+			className={styles.window}
+			aria-labelledby={titleId}
+			tabIndex={-1}
+			onPointerDownCapture={() => onRaise(id)}
+			onFocusCapture={() => onRaise(id)}
+			style={
+				{
+					"--step": step,
+					zIndex: 200 + order,
+					translate: `${offset.x}px ${offset.y}px`,
+				} as React.CSSProperties
+			}
+		>
+			<div className={styles.windowBar} onPointerDown={startDrag}>
+				<h2 id={titleId}>{title}</h2>
+				<button
+					type="button"
+					onClick={() => onClose(id)}
+					aria-label="閉じる"
+				>
+					×
+				</button>
+			</div>
+			<div className={styles.windowBody}>{body}</div>
+		</dialog>
+	);
+}
+
+/** 小窓をいくつでも同時に開けるようにする。中の WindowLink から開く */
+export default function HomeWindows({ children }: { children: ReactNode }) {
+	const [windows, setWindows] = useState<OpenWindow[]>([]);
+	const windowsRef = useRef(windows);
+	windowsRef.current = windows;
+
+	const open = useCallback(
+		(next: Pick<OpenWindow, "id" | "title" | "body" | "opener">) =>
+			setWindows((all) => {
+				if (all.some((each) => each.id === next.id)) {
+					return raised(all, next.id);
+				}
+				const order = (topmost(all)?.order ?? 0) + 1;
+				return [...all, { ...next, step: freeStep(all), order }];
+			}),
+		[],
+	);
+
+	const raise = useCallback(
+		(id: string) => setWindows((all) => raised(all, id)),
+		[],
+	);
+
+	const close = useCallback((id: string) => {
+		const closing = windowsRef.current.find((each) => each.id === id);
+		const rest = windowsRef.current.filter((each) => each.id !== id);
+		setWindows(rest);
+		// ほかに開いていれば、次に手前の小窓が自分でフォーカスを受け取る
+		if (rest.length === 0) closing?.opener.focus({ preventScroll: true });
+	}, []);
+
+	const anyOpen = windows.length > 0;
+	useEffect(() => {
+		if (!anyOpen) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			const top = topmost(windowsRef.current);
+			if (event.key === "Escape" && top) close(top.id);
+		};
+		document.addEventListener("keydown", onKeyDown);
+		return () => document.removeEventListener("keydown", onKeyDown);
+	}, [anyOpen, close]);
+
+	const topId = topmost(windows)?.id;
+
+	return (
+		<OpenContext.Provider value={open}>
+			{children}
+			{windows.map((each) => (
+				<HomeWindow
+					key={each.id}
+					opened={each}
+					isTop={each.id === topId}
+					onRaise={raise}
+					onClose={close}
+				/>
+			))}
+		</OpenContext.Provider>
+	);
+}
+
+/** 押すと小窓が開くリンク。別タブで開くなどの操作は、ふつうのリンクとして働く */
+export function WindowLink({
+	href,
+	title,
+	body,
+}: { href: string; title: string; body: ReactNode }) {
+	const open = useContext(OpenContext);
+
+	return (
+		<NextLink
+			href={href}
+			aria-haspopup="dialog"
+			onClick={(event) => {
+				if (
+					event.metaKey ||
+					event.ctrlKey ||
+					event.shiftKey ||
+					event.altKey
+				) {
+					return;
+				}
+				event.preventDefault();
+				open({ id: href, title, body, opener: event.currentTarget });
+			}}
+		>
+			{title}
+		</NextLink>
+	);
+}
