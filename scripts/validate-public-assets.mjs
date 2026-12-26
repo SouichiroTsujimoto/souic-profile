@@ -7,10 +7,9 @@ const publicDir = join(root, "public");
 
 const sources = [
 	"app/portfolio/projects.ts",
-	"app/avatar/SiteIcon.tsx",
+	"app/home/SiteIcon.tsx",
 	"app/lib/siteProfile.ts",
-	"app/components/HomeCard.tsx",
-	"app/home.module.css",
+	"app/page.tsx",
 	"app/portfolio/profile/ProfileContent.tsx",
 ];
 
