@@ -2,13 +2,14 @@ import HomeScrollOnPortfolioReturn from "@/app/components/HomeScrollOnPortfolioR
 import SaveHomeScrollBeforePortfolioNav from "@/app/components/SaveHomeScrollBeforePortfolioNav";
 import ThemeToggle from "@/app/components/ThemeToggle";
 import { PORTFOLIO_SECTION_ID } from "@/app/lib/homePortfolioNav";
-import { SITE_PUBLIC_HANDLE } from "@/app/lib/siteProfile";
+import { SITE_CONTACT_EMAIL, SITE_PUBLIC_HANDLE } from "@/app/lib/siteProfile";
 import { getArticles } from "@/app/portfolio/lib/fetchArticles";
 import { projects } from "@/app/portfolio/projects";
 import Image from "next/image";
 import { Suspense } from "react";
 import CareerSummary from "./CareerSummary";
 import CompareToggles from "./CompareToggles";
+import CopyText from "./CopyText";
 import HomeAvatar from "./HomeAvatar";
 import HomePreview from "./HomePreview";
 import HomeTitle from "./HomeTitle";
@@ -110,6 +111,13 @@ export default async function HomePage() {
 							>
 								{SITE_PUBLIC_HANDLE}
 							</a>
+						</li>
+						<li>
+							mail{" "}
+							<CopyText
+								value={SITE_CONTACT_EMAIL}
+								noun="メールアドレス"
+							/>
 						</li>
 					</ul>
 

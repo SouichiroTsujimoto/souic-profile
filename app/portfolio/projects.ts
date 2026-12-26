@@ -151,7 +151,7 @@ export const projects: Project[] = [
     id: 4,
     path: "1000os",
     icon: "/icons/works/os-1000.webp",
-    title: "OS in 1,000 Lines",
+    title: "小さなOS",
     description:
       "『OS in 1,000 Lines』というサイトに沿って、RISC-V向けの小規模OSを作成しました。\n\nサイトに載っていない内容として、簡易的なディレクトリ構造とcd, ls, pwd等のコマンドを追加しました。",
     images: ["/1000os.webp"],

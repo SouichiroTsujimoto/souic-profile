@@ -1,4 +1,3 @@
-import { TransitionLink } from "@/app/components/TransitionLink";
 import type { Project } from "@/app/portfolio/projects";
 import WorkImage from "./WorkImage";
 import styles from "./home.module.css";
@@ -37,11 +36,6 @@ export default function WorkSummary({ work }: { work: Project }) {
 						</a>
 					</li>
 				))}
-				<li>
-					<TransitionLink href={`/portfolio/${work.path}`}>
-						作品ページを開く
-					</TransitionLink>
-				</li>
 			</ul>
 		</>
 	);
