@@ -706,7 +706,7 @@
     }
 
     .sheet {
-        --figure: clamp(150px, 50vw, 256px);
+        --figure: clamp(136px, 43vw, 256px);
 
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows: none;
@@ -786,22 +786,30 @@
     }
 
     /* 折り返しても、日付は最後の文字のすぐ後ろに続ける */
-    .works .list li,
-    .articles .list li {
+    .works .list li {
         display: block;
         position: relative;
         padding-left: 23px;
     }
 
-    .page .works .list a,
-    .page .articles .list a {
+    .page .works .list a {
         display: inline;
     }
 
-    .works .icon,
-    .articles .icon {
+    .works .icon {
         position: absolute;
         left: 0;
+    }
+
+    /* 記事は1行に収め、入りきらない題名は末尾を「…」にする */
+    .page .articles .list a {
+        min-width: 0;
+    }
+
+    .articles .list a > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* 長い作品名は、アバターの手前で折り返す */
