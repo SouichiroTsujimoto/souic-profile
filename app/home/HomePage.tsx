@@ -42,6 +42,7 @@ const career = {
 const workWindow = (work: Project) => ({
 	href: `/portfolio/${work.path}`,
 	title: work.title,
+	icon: work.icon,
 	body: <WorkSummary work={work} />,
 });
 
@@ -84,10 +85,7 @@ export default async function HomePage({ opened }: { opened?: string }) {
 						<ul className={styles.list}>
 							{works.map((work) => (
 								<li key={work.id}>
-									<WindowLink
-										{...workWindow(work)}
-										icon={work.icon}
-									/>
+									<WindowLink {...workWindow(work)} />
 									<span className={styles.date}>
 										{work.year}
 									</span>

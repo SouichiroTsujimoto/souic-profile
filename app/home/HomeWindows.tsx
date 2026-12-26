@@ -18,6 +18,7 @@ import {
 } from "react";
 import { AvatarSeat } from "./HomeAvatar";
 import styles from "./home.module.css";
+import { isNarrow } from "./isNarrow";
 import {
 	type MorphFrom,
 	morphBack,
@@ -32,6 +33,8 @@ type OpenWindow = {
 	/** 同じリンクからは一枚だけ開く */
 	id: string;
 	title: string;
+	/** 名前の左に出すアイコン */
+	icon?: string;
 	body: ReactNode;
 	/** 閉じたときにフォーカスを返す先。URLから直接開いたときはない */
 	opener?: HTMLElement;
@@ -109,6 +112,20 @@ const freeStep = (windows: OpenWindow[]): number => {
 	return windows.length % MAX_STEPS;
 };
 
+/** 一覧と小窓の題名で、名前の左に出すアイコン */
+function TitleIcon({ src }: { src?: string }) {
+	if (src === undefined) return null;
+	return (
+		<Image
+			src={src}
+			alt=""
+			width={16}
+			height={16}
+			className={styles.icon}
+		/>
+	);
+}
+
 function HomeWindow({
 	opened,
 	isTop,
@@ -123,7 +140,7 @@ function HomeWindow({
 	const titleId = useId();
 	const frameRef = useRef<HTMLDialogElement>(null);
 	const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-	const { id, title, body, step, order, from, kind } = opened;
+	const { id, title, icon, body, step, order, from, kind } = opened;
 
 	// 描く前に始めて、プレビューが消えた瞬間を見せない
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに一度だけ
@@ -144,7 +161,7 @@ function HomeWindow({
 	/** タイトルバーをつかんで動かす。バーが画面の外へ出ない範囲まで */
 	const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
 		const frame = frameRef.current;
-		if (event.button !== 0 || frame === null) return;
+		if (event.button !== 0 || frame === null || isNarrow()) return;
 		if ((event.target as Element).closest("button")) return;
 		const bar = event.currentTarget;
 		const { pointerId, clientX, clientY } = event;
@@ -198,7 +215,10 @@ function HomeWindow({
 		>
 			<div className={styles.windowFrame}>
 				<div className={styles.windowBar} onPointerDown={startDrag}>
-					<h2 id={titleId}>{title}</h2>
+					<h2 id={titleId}>
+						<TitleIcon src={icon} />
+						<span>{title}</span>
+					</h2>
 					<button
 						type="button"
 						onClick={() => onClose(id)}
@@ -217,7 +237,10 @@ function HomeWindow({
 	);
 }
 
-type Initial = Pick<WindowLinkProps, "href" | "title" | "body" | "kind">;
+type Initial = Pick<
+	WindowLinkProps,
+	"href" | "title" | "icon" | "body" | "kind"
+>;
 
 /**
  * 小窓をいくつでも同時に開けるようにする。中の WindowLink から開く。
@@ -420,11 +443,12 @@ export function WindowLink({ href, title, body, icon, kind }: WindowLinkProps) {
 			register({
 				id: href,
 				title,
+				icon,
 				body,
 				kind,
 				opener: linkRef.current ?? undefined,
 			}),
-		[register, href, title, body, kind],
+		[register, href, title, icon, body, kind],
 	);
 
 	return (
@@ -446,6 +470,7 @@ export function WindowLink({ href, title, body, icon, kind }: WindowLinkProps) {
 				open({
 					id: href,
 					title,
+					icon,
 					body,
 					kind,
 					opener: event.currentTarget,
@@ -453,15 +478,7 @@ export function WindowLink({ href, title, body, icon, kind }: WindowLinkProps) {
 				});
 			}}
 		>
-			{icon ? (
-				<Image
-					src={icon}
-					alt=""
-					width={16}
-					height={16}
-					className={styles.icon}
-				/>
-			) : null}
+			<TitleIcon src={icon} />
 			<span>{title}</span>
 		</NextLink>
 	);

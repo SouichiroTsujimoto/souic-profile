@@ -22,7 +22,11 @@ export default function WorkSummary({ work }: { work: Project }) {
 	return (
 		<>
 			{work.images.length > 0 ? (
-				<WorkImages images={work.images} title={work.title} />
+				<WorkImages
+					images={work.images}
+					title={work.title}
+					icon={work.icon}
+				/>
 			) : null}
 			<p className={styles.windowText}>{work.description}</p>
 			<p className={styles.windowMeta}>

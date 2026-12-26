@@ -16,6 +16,9 @@
     /* 縦長の画像を置く台紙 */
     --mat: #f1f1f4;
 
+    --sheet-top: 56px;
+    --name-size: 26px;
+
     position: relative;
     min-height: 100vh;
     min-height: 100svh;
@@ -47,7 +50,7 @@
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     max-width: 940px;
     margin: 0 auto;
-    padding: 56px 32px 72px;
+    padding: var(--sheet-top) 32px 72px;
 }
 
 .page a {
@@ -114,6 +117,12 @@
     }
 }
 
+/* ライト・ダークの切り替えは、題字の1行目と高さを揃える（ボタンの高さは28px） */
+.page > button:not(.backdrop) {
+    position: absolute;
+    top: calc(var(--sheet-top) + (var(--name-size) * 1.15 - 28px) / 2);
+}
+
 /* 題字 */
 
 .header {
@@ -132,7 +141,7 @@
 
 .name {
     display: block;
-    font-size: 26px;
+    font-size: var(--name-size);
     line-height: 1.15;
 }
 
@@ -460,13 +469,19 @@
 }
 
 .windowBar h2 {
+    display: flex;
     flex: 1;
+    align-items: flex-start;
+    gap: 7px;
     min-width: 0;
     margin: 0;
     padding: 4px 10px;
-    overflow: hidden;
     font-size: 12px;
     font-weight: 400;
+}
+
+.windowBar h2 > span {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -698,12 +713,10 @@
  */
 @media (max-width: 859px) {
     .page {
-        font-size: 14px;
-    }
+        --sheet-top: 28px;
+        --name-size: min(5.8vw, 26px);
 
-    /* 読んでいるあいだ文字に重ならないよう、テーマの切り替えはページと一緒に流す */
-    .page > button:not(.backdrop) {
-        position: absolute;
+        font-size: 14px;
     }
 
     .sheet {
@@ -711,7 +724,7 @@
 
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-rows: none;
-        padding: 28px 20px 44px;
+        padding: var(--sheet-top) 20px 44px;
     }
 
     .header {
@@ -720,10 +733,6 @@
 
     .title {
         margin-bottom: 12px;
-    }
-
-    .name {
-        font-size: min(5.8vw, 26px);
     }
 
     /* 題字の下の二つは、横に並べて高さを節約する */
@@ -818,7 +827,7 @@
         max-width: calc(14.5em + 23px);
     }
 
-    /* 小窓は、親指の届く画面の下から出す。ずらさず、画面の幅いっぱいに使う */
+    /* 小窓は、動かせないモーダルとして画面の中央に出す */
     .backdrop {
         position: fixed;
         inset: 0;
@@ -829,16 +838,27 @@
         animation: appear 0.2s ease-out;
     }
 
-    .window,
-    .window[data-kind="image"] {
-        top: auto;
-        bottom: calc(12px + env(safe-area-inset-bottom));
-        width: min(540px, 100vw - 24px);
+    .window {
+        top: 0;
+        bottom: 0;
+        margin: auto;
+        /* 広い画面で動かしたあとに狭めても、中央に戻す */
+        translate: none !important;
         font-size: 14px;
     }
 
+    .windowBar {
+        cursor: default;
+        touch-action: auto;
+    }
+
+    /* 画像は拡大しない */
+    .windowImage {
+        pointer-events: none;
+    }
+
     .windowFrame {
-        max-height: 80svh;
+        max-height: 84svh;
         box-shadow: none;
         animation: slideUp 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
     }
@@ -850,19 +870,6 @@
 
     .windowBar button {
         width: 48px;
-    }
-
-    /* 幅を合わせるだけでは大きくならないので、はみ出す大きさで出し、指で動かして見る */
-    .window[data-kind="image"] .windowBody {
-        overflow: auto;
-    }
-
-    .largeImage {
-        width: max-content;
-    }
-
-    .largeImage img {
-        width: max(min(540px, 100vw - 26px), min(200vw, 62svh * var(--ratio)));
     }
 
     .seat {

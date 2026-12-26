@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useWindows } from "./HomeWindows";
 import styles from "./home.module.css";
 import { useImageRatio } from "./imageRatio";
+import { isNarrow } from "./isNarrow";
 import { visibleImage } from "./morphImage";
 
 type Props = { src: string; title: string };
@@ -13,17 +14,9 @@ type Props = { src: string; title: string };
 function LargeImage({ src, title, id }: Props & { id: string }) {
 	const { close } = useWindows();
 	const { style, onLoad } = useImageRatio(src);
-	const buttonRef = useRef<HTMLButtonElement>(null);
-
-	// 狭い画面では小窓からはみ出す大きさなので、左右の中央から見せる
-	useLayoutEffect(() => {
-		const body = buttonRef.current?.parentElement;
-		if (body) body.scrollLeft = (body.scrollWidth - body.clientWidth) / 2;
-	}, []);
 
 	return (
 		<button
-			ref={buttonRef}
 			type="button"
 			className={styles.largeImage}
 			aria-label="画像を閉じる"
@@ -111,13 +104,14 @@ function MainImage({
 }
 
 /**
- * 作品の小窓の画像。切らずに全体を収め、押すと画像だけの小窓で大きく見せる。
+ * 作品の小窓の画像。切らずに全体を収め、広い画面では、押すと画像だけの小窓で大きく見せる。
  * 何枚もあるときは、下の小さな画像で切り替える
  */
 export default function WorkImages({
 	images,
 	title,
-}: { images: string[]; title: string }) {
+	icon,
+}: { images: string[]; title: string; icon: string }) {
 	const { open } = useWindows();
 	const [shown, setShown] = useState<{ src: string; thumb?: string }>({
 		src: images[0],
@@ -134,18 +128,21 @@ export default function WorkImages({
 				data-several={several ? "" : undefined}
 				aria-label={`${title}の画像を拡大`}
 				aria-haspopup="dialog"
-				onClick={(event) =>
+				onClick={(event) => {
+					// 狭い画面では、拡大しても大きくならない
+					if (isNarrow()) return;
 					open({
 						id,
 						title: `${title} - 画像`,
+						icon,
 						body: <LargeImage src={src} title={title} id={id} />,
 						kind: "image",
 						opener: event.currentTarget,
 						from: visibleImage(
 							event.currentTarget.querySelector("img"),
 						),
-					})
-				}
+					});
+				}}
 			>
 				<MainImage
 					key={src}
