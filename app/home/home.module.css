@@ -2,7 +2,8 @@
 
 .page {
     /* 端末に入っている標準の明朝体 */
-    --mincho: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "MS PMincho",
+    --mincho:
+        "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "MS PMincho",
         "Noto Serif CJK JP", "Noto Serif JP", serif;
     --paper: #ffffff;
     --ink: #111111;
@@ -125,7 +126,7 @@
 .title {
     width: max-content;
     margin-bottom: 20px;
-    font-family: var(--mincho);
+    /*font-family: var(--mincho);*/
     font-weight: 400;
 }
 
@@ -534,11 +535,9 @@
 .largeImage img {
     display: block;
     width: min(
-        100vw -
-        26px,
+        100vw - 26px,
         1200px,
-        (100svh - var(--top) - var(--shift) - 60px) *
-        var(--ratio)
+        (100svh - var(--top) - var(--shift) - 60px) * var(--ratio)
     );
     max-width: none;
     height: auto;
@@ -586,7 +585,9 @@
 
 .thumb:hover,
 .thumb[aria-pressed="true"] {
-    box-shadow: 0 0 0 1px var(--paper), 0 0 0 3px var(--link);
+    box-shadow:
+        0 0 0 1px var(--paper),
+        0 0 0 3px var(--link);
 }
 
 .thumb[aria-pressed="true"] {
