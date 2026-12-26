@@ -1,15 +1,34 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { type CompareName, useCompare } from "./compare";
+import { COMPARE, type Choice, type CompareName, useCompare } from "./compare";
 import styles from "./home.module.css";
 
-function Toggle({ name, label }: { name: CompareName; label: string }) {
-	const [on, toggle] = useCompare(name);
+function Choices<Name extends CompareName>({
+	name,
+	label,
+	words,
+}: {
+	name: Name;
+	label: string;
+	words: Record<Choice<Name>, string>;
+}) {
+	const [chosen, choose] = useCompare(name);
+	const options: readonly Choice<Name>[] = COMPARE[name];
 	return (
-		<button type="button" aria-pressed={on} onClick={toggle}>
-			{label}: {on ? "ON" : "OFF"}
-		</button>
+		<fieldset>
+			<legend>{label}</legend>
+			{options.map((option) => (
+				<button
+					key={option}
+					type="button"
+					aria-pressed={option === chosen}
+					onClick={() => choose(option)}
+				>
+					{words[option]}
+				</button>
+			))}
+		</fieldset>
 	);
 }
 
@@ -20,13 +39,25 @@ export default function CompareToggles() {
 
 	useEffect(() => {
 		const page = boxRef.current?.closest("main");
-		if (page) page.dataset.previewMotion = previewMotion ? "on" : "off";
+		if (page) page.dataset.previewMotion = previewMotion;
 	}, [previewMotion]);
 
 	return (
 		<div ref={boxRef} className={styles.compare}>
-			<Toggle name="plantedFeet" label="靴底の接地" />
-			<Toggle name="previewMotion" label="プレビューの演出" />
+			<Choices
+				name="feet"
+				label="足"
+				words={{
+					grounded: "常に接地",
+					above: "めり込まない",
+					free: "従来",
+				}}
+			/>
+			<Choices
+				name="previewMotion"
+				label="プレビューの演出"
+				words={{ on: "ON", off: "OFF" }}
+			/>
 		</div>
 	);
 }

@@ -23,7 +23,7 @@ export default function HomeAvatar() {
 	const boxRef = useRef<HTMLDivElement>(null);
 	const [host, setHost] = useState<HTMLElement | null>(null);
 	const [size, setSize] = useState(0);
-	const [plantedFeet] = useCompare("plantedFeet");
+	const [feet] = useCompare("feet");
 
 	useEffect(() => {
 		const box = boxRef.current;
@@ -48,7 +48,7 @@ export default function HomeAvatar() {
 							state="idle"
 							size={size}
 							label="アバターをつつく"
-							plantedFeet={plantedFeet}
+							feet={feet}
 						/>,
 						host,
 					)

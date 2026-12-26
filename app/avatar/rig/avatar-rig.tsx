@@ -34,6 +34,7 @@ import {
 	BODY_OUTPUT,
 	BODY_SOURCE,
 	BagRig,
+	type FeetMode,
 	humanoidRig,
 } from "./avatar-skeleton";
 import {
@@ -61,8 +62,8 @@ export interface AvatarRigProps {
 	readonly size?: number;
 	/** Enables subtle mouse/pointer eye & head tracking (default true). */
 	readonly gazeTracking?: boolean;
-	/** Keeps both soles on the ground at all times, the legs stretching to them (default false). */
-	readonly plantedFeet?: boolean;
+	/** What the feet do as the torso moves (default "free"). */
+	readonly feet?: FeetMode;
 	/** Optional development-only inspection and pose overrides. */
 	readonly inspection?: AvatarInspection;
 }
@@ -159,7 +160,7 @@ export function AvatarRig({
 	state,
 	size = 340,
 	gazeTracking = true,
-	plantedFeet = false,
+	feet = "free",
 	label,
 	newsAt = 0,
 	inspection,
@@ -205,7 +206,7 @@ export function AvatarRig({
 	const stateRef = useRef<AvatarState>(state);
 	const sizeRef = useRef<number>(size);
 	const gazeRef = useRef<boolean>(gazeTracking);
-	const plantedRef = useRef<boolean>(plantedFeet);
+	const feetRef = useRef<FeetMode>(feet);
 	const stateStartRef = useRef<number>(performance.now());
 	const newsRef = useRef(newsAt);
 	const inspectionRef = useRef(inspection);
@@ -234,8 +235,8 @@ export function AvatarRig({
 	}, [gazeTracking]);
 
 	useEffect(() => {
-		plantedRef.current = plantedFeet;
-	}, [plantedFeet]);
+		feetRef.current = feet;
+	}, [feet]);
 
 	useEffect(() => {
 		let targetMouseX = 0;
@@ -643,7 +644,7 @@ export function AvatarRig({
 				shoulderArt,
 				handArt,
 				planted,
-				plantedRef.current,
+				feetRef.current,
 			);
 			const legs = thighs(person.body);
 			const skirtWarp = drapeSkirt(

@@ -2,29 +2,32 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-/** 見比べるための切り替え。どちらにするか決まったら、名前ごと消す */
-const DEFAULTS = {
+/** 見比べるための選択肢。先頭が最初の状態。どれにするか決まったら、名前ごと消す */
+export const COMPARE = {
+	/** アバターの足 */
+	feet: ["grounded", "above", "free"],
 	/** プレビューが線の向こうからせり上がる */
-	previewMotion: true,
-	/** 靴底が地面から離れず、足が伸び縮みする */
-	plantedFeet: true,
-};
-export type CompareName = keyof typeof DEFAULTS;
+	previewMotion: ["on", "off"],
+} as const;
+
+export type CompareName = keyof typeof COMPARE;
+export type Choice<Name extends CompareName> = (typeof COMPARE)[Name][number];
 
 const storageKey = (name: CompareName) => `homeCompare:${name}`;
 const listeners = new Set<() => void>();
-const chosen = new Map<CompareName, boolean>();
+const chosen = new Map<CompareName, string>();
 
-function read(name: CompareName): boolean {
+function read(name: CompareName): string {
 	const known = chosen.get(name);
 	if (known !== undefined) return known;
-	let on = DEFAULTS[name];
+	const options: readonly string[] = COMPARE[name];
+	let choice = options[0];
 	try {
 		const saved = localStorage.getItem(storageKey(name));
-		if (saved !== null) on = saved === "on";
+		if (saved !== null && options.includes(saved)) choice = saved;
 	} catch {}
-	chosen.set(name, on);
-	return on;
+	chosen.set(name, choice);
+	return choice;
 }
 
 function subscribe(listener: () => void) {
@@ -34,19 +37,21 @@ function subscribe(listener: () => void) {
 	};
 }
 
-export function useCompare(name: CompareName): [boolean, () => void] {
-	const on = useSyncExternalStore(
+export function useCompare<Name extends CompareName>(name: Name) {
+	const choice = useSyncExternalStore(
 		subscribe,
 		() => read(name),
-		() => DEFAULTS[name],
+		() => COMPARE[name][0],
+	) as Choice<Name>;
+	const choose = useCallback(
+		(next: Choice<Name>) => {
+			chosen.set(name, next);
+			try {
+				localStorage.setItem(storageKey(name), next);
+			} catch {}
+			for (const listener of listeners) listener();
+		},
+		[name],
 	);
-	const toggle = useCallback(() => {
-		const next = !read(name);
-		chosen.set(name, next);
-		try {
-			localStorage.setItem(storageKey(name), next ? "on" : "off");
-		} catch {}
-		for (const listener of listeners) listener();
-	}, [name]);
-	return [on, toggle];
+	return [choice, choose] as const;
 }
