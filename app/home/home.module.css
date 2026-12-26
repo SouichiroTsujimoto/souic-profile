@@ -863,15 +863,41 @@
     }
 
     .windowFrame {
-        /* 内容の長さによらず同じ高さ。外を押せるよう、上下にも余白を残す */
-        height: 72svh;
+        /* どの項目も、プロフィールがちょうど収まる高さ。低い画面では、外を押せる余白を残す */
+        height: min(479px, 80svh);
         max-height: none;
+        border-width: 2px;
+        /* 地の色を、枠線の下や外ににじませない */
+        background-clip: padding-box;
         box-shadow: none;
     }
 
-    /* 下に続きがあるあいだは、下の枠だけ点線にする */
+    /*
+     * 下に続きがあるあいだは、下の枠だけ波線にする。地の色も中身も、波線の形に切り抜く。
+     * 継ぎ目が出ないよう、波は並べずに一枚の絵を幅いっぱいに伸ばす
+     */
     .windowFrame[data-more] {
-        border-bottom-style: dashed;
+        --wave-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 352 14' preserveAspectRatio='none'%3E%3Cpath d='M0 13C6 13 10 3 16 3S26 13 32 13C38 13 42 3 48 3S58 13 64 13C70 13 74 3 80 3S90 13 96 13C102 13 106 3 112 3S122 13 128 13C134 13 138 3 144 3S154 13 160 13C166 13 170 3 176 3S186 13 192 13C198 13 202 3 208 3S218 13 224 13C230 13 234 3 240 3S250 13 256 13C262 13 266 3 272 3S282 13 288 13C294 13 298 3 304 3S314 13 320 13C326 13 330 3 336 3S346 13 352 13' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
+        --wave-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 352 14' preserveAspectRatio='none'%3E%3Cpath d='M0 13C6 13 10 3 16 3S26 13 32 13C38 13 42 3 48 3S58 13 64 13C70 13 74 3 80 3S90 13 96 13C102 13 106 3 112 3S122 13 128 13C134 13 138 3 144 3S154 13 160 13C166 13 170 3 176 3S186 13 192 13C198 13 202 3 208 3S218 13 224 13C230 13 234 3 240 3S250 13 256 13C262 13 266 3 272 3S282 13 288 13C294 13 298 3 304 3S314 13 320 13C326 13 330 3 336 3S346 13 352 13V-2H0Z' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
+
+        position: relative;
+        border-bottom-color: transparent;
+        mask:
+            linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat
+                border-box,
+            var(--wave-fill) bottom / 100% 14px no-repeat border-box;
+    }
+
+    .windowFrame[data-more]::after {
+        content: "";
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        left: -2px;
+        height: 14px;
+        background: var(--line);
+        mask: var(--wave-line) bottom / 100% 100% no-repeat;
+        pointer-events: none;
     }
 
     .windowBar {
@@ -903,9 +929,9 @@
     }
 
     /* 小さい画面でも、最後まで送ればリンクがアバターに隠れないように */
-    @media (max-height: 640px), (max-width: 359px) {
+    @media (max-height: 640px), (max-width: 374px) {
         .window[data-kind="avatar"] .windowBody {
-            padding-bottom: 104px;
+            padding-bottom: clamp(100px, 19svh, 136px);
         }
     }
 
