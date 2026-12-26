@@ -80,7 +80,7 @@ export default async function HomePage({ opened }: { opened?: string }) {
 						aria-labelledby="home-works"
 					>
 						<h2 id="home-works" className={styles.heading}>
-							- 作ったもの;
+							作ったもの
 						</h2>
 						<ul className={styles.list}>
 							{works.map((work) => (
@@ -155,7 +155,7 @@ export default async function HomePage({ opened }: { opened?: string }) {
 							aria-labelledby="home-articles"
 						>
 							<h2 id="home-articles" className={styles.heading}>
-								- 記事;
+								記事
 							</h2>
 							<ul className={styles.list}>
 								{articles.map((article) => (
