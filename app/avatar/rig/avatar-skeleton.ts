@@ -57,8 +57,6 @@ export class BagRig {
 	}
 }
 
-/** Hip, knee, ankle and toe. */
-type Leg = readonly [Vec, Vec, Vec, Vec];
 const LEG_R = [
 	[224, 337],
 	[226, 394],
@@ -89,81 +87,7 @@ const CRANIUM = [
 	[249, 43],
 ] as const;
 export const BODY_SOURCE = [172, 189, 336, 503] as const;
-/** Taller than the artboard: seen from a leaning torso, a foot that stays on the ground lies below its lower edge. */
-export const BODY_HEIGHT = 560;
-export const BODY_OUTPUT = [95, 185, 411, BODY_HEIGHT] as const;
-
-/**
- * What the feet do as the torso moves. `free`: they go with it, over the ground and into it. `above`: they go with it,
- * but never into the ground. `grounded`: the soles never leave it, and the legs stretch.
- */
-export type FeetMode = "free" | "above" | "grounded";
-
-const GROUND = 497;
-/** The lower outline of each shoe, right and left: what may touch the ground first when it is tilted. */
-const SOLES: readonly (readonly Vec[])[] = [
-	[
-		[201, 494],
-		[206, 496],
-		[212, 497],
-		[239, 497],
-		[245, 496],
-		[249, 491],
-	],
-	[
-		[282, 494],
-		[287, 496],
-		[290, 497],
-		[317, 497],
-		[326, 495],
-		[330, 493],
-	],
-];
-
-/** How far down the leg a height is: 0 at the hip, 1 from the ankle on, without a kink there. */
-function alongLeg(rest: Leg, y: number) {
-	const t = limit((y - rest[0][1]) / (rest[2][1] - rest[0][1]), 0, 1);
-	return t * 0.6 + ease(t) * 0.4;
-}
-
-/** A leg given in the world below the hip, and joined to the torso there. */
-function legInWorld(rest: Leg, torso: Skin, local: Skin, world: Skin) {
-	const hipY = rest[0][1];
-	const map: Skin = (x, y) =>
-		local(...mix(torso(x, y), world(x, y), ease((y - hipY + 12) / 24)));
-	const [hip, knee, ankle, toe] = rest;
-	return {
-		points: [torso(...hip), world(...knee), world(...ankle), world(...toe)],
-		map,
-	};
-}
-
-/**
- * A leg whose shoe stays where it stands on the ground, upright, whatever the torso does: the leg between hip and
- * ankle is stretched, pressed together or slanted to reach it.
- */
-function groundedLeg(rest: Leg, torso: Skin, local: Skin) {
-	const [x0, y0] = rest[0];
-	const hip = torso(x0, y0);
-	return legInWorld(rest, torso, local, (x, y) => {
-		const share = 1 - alongLeg(rest, y);
-		return [x + (hip[0] - x0) * share, y + (hip[1] - y0) * share];
-	});
-}
-
-/** A leg that goes with the torso, its shoe pushed up as far as it would sink into the ground. */
-function legAboveGround(
-	rest: Leg,
-	sole: readonly Vec[],
-	torso: Skin,
-	local: Skin,
-) {
-	const depth = Math.max(0, ...sole.map((p) => torso(...p)[1] - GROUND));
-	return legInWorld(rest, torso, local, (x, y) => {
-		const at = torso(x, y);
-		return [at[0], at[1] - depth * alongLeg(rest, y)];
-	});
-}
+export const BODY_OUTPUT = [95, 185, 411, 512] as const;
 
 /** Legs use FK in the air and two-bone IK for reachable ground contacts. Upper body and the strapped arm use FK. */
 export function humanoidRig(
@@ -174,13 +98,8 @@ export function humanoidRig(
 	shoulder: Vec,
 	hand: Vec,
 	planted: number,
-	feet: FeetMode = "free",
 ) {
-	const legs = [LEG_R, LEG_L].map((rest, i) => {
-		if (feet === "grounded") return groundedLeg(rest, torso, local);
-		if (feet === "above") {
-			return legAboveGround(rest, SOLES[i], torso, local);
-		}
+	const legs = [LEG_R, LEG_L].map((rest) => {
 		const [a, b, c, d] = rest;
 		const [hip, knee, ankle] = rest.map(([x, y]) => torso(x, y));
 		if (planted === 0)
@@ -267,21 +186,21 @@ export function humanoidRig(
 			`${name}大腿`,
 			hip,
 			knee,
-			feet !== "free" || planted > 0.001 ? "ik" : "fk",
+			planted > 0.001 ? "ik" : "fk",
 		);
 		edge(
 			`shin${i}`,
 			`${name}下腿`,
 			knee,
 			ankle,
-			feet !== "free" || planted > 0.001 ? "ik" : "fk",
+			planted > 0.001 ? "ik" : "fk",
 		);
 		edge(
 			`foot${i}`,
 			`${name}足`,
 			ankle,
 			toe,
-			feet !== "free" || planted > 0.001 ? "ik" : "fk",
+			planted > 0.001 ? "ik" : "fk",
 		);
 	}
 	return { body, anatomy };

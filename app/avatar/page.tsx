@@ -8,7 +8,6 @@ import { projects } from "@/app/portfolio/projects";
 import Image from "next/image";
 import { Suspense } from "react";
 import CareerSummary from "./CareerSummary";
-import CompareToggles from "./CompareToggles";
 import CopyText from "./CopyText";
 import HomeAvatar from "./HomeAvatar";
 import HomePreview from "./HomePreview";
@@ -185,7 +184,16 @@ export default async function HomePage() {
 					) : null}
 				</div>
 			</HomeWindows>
-			<CompareToggles />
+			<p className={styles.credit}>
+				inspired by{" "}
+				<a
+					href="https://usada.sakura.vg/"
+					target="_blank"
+					rel="noreferrer"
+				>
+					https://usada.sakura.vg/
+				</a>
+			</p>
 			<MagneticCursor />
 		</main>
 	);

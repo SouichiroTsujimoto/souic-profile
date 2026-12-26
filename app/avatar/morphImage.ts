@@ -24,16 +24,14 @@ export function visibleImage(
 	return { src: image.currentSrc, left, top, width, height };
 }
 
-/** リンクの隣で見えているプレビュー画像 */
+/** リンクの隣で見えているプレビュー画像。ほとんど小窓に隠れているときは使わない */
 export function visiblePreview(link: HTMLElement): MorphFrom | undefined {
-	const frame = link.closest("li")?.querySelector("[data-preview]");
-	const box = visibleImage(frame?.querySelector("img"));
-	if (!frame || !box) return;
-	// せり上がる途中なら、線より上に出ている分だけ
-	const risen = frame.getBoundingClientRect().bottom - box.top;
-	if (risen < 1) return;
-	const shown = { ...box, height: Math.min(box.height, risen) };
-	return mostlyCovered(shown) ? undefined : shown;
+	const box = visibleImage(
+		link
+			.closest("li")
+			?.querySelector<HTMLImageElement>("[data-preview] img"),
+	);
+	return box && !mostlyCovered(box) ? box : undefined;
 }
 
 /** 開いている小窓にほとんど隠れているか */

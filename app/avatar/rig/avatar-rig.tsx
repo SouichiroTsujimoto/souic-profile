@@ -30,11 +30,9 @@ import {
 } from "./avatar-play";
 import styles from "./avatar-rig.module.css";
 import {
-	BODY_HEIGHT,
 	BODY_OUTPUT,
 	BODY_SOURCE,
 	BagRig,
-	type FeetMode,
 	humanoidRig,
 } from "./avatar-skeleton";
 import {
@@ -62,8 +60,6 @@ export interface AvatarRigProps {
 	readonly size?: number;
 	/** Enables subtle mouse/pointer eye & head tracking (default true). */
 	readonly gazeTracking?: boolean;
-	/** What the feet do as the torso moves (default "free"). */
-	readonly feet?: FeetMode;
 	/** Optional development-only inspection and pose overrides. */
 	readonly inspection?: AvatarInspection;
 }
@@ -160,7 +156,6 @@ export function AvatarRig({
 	state,
 	size = 340,
 	gazeTracking = true,
-	feet = "free",
 	label,
 	newsAt = 0,
 	inspection,
@@ -206,7 +201,6 @@ export function AvatarRig({
 	const stateRef = useRef<AvatarState>(state);
 	const sizeRef = useRef<number>(size);
 	const gazeRef = useRef<boolean>(gazeTracking);
-	const feetRef = useRef<FeetMode>(feet);
 	const stateStartRef = useRef<number>(performance.now());
 	const newsRef = useRef(newsAt);
 	const inspectionRef = useRef(inspection);
@@ -233,10 +227,6 @@ export function AvatarRig({
 	useEffect(() => {
 		gazeRef.current = gazeTracking;
 	}, [gazeTracking]);
-
-	useEffect(() => {
-		feetRef.current = feet;
-	}, [feet]);
 
 	useEffect(() => {
 		let targetMouseX = 0;
@@ -644,7 +634,6 @@ export function AvatarRig({
 				shoulderArt,
 				handArt,
 				planted,
-				feetRef.current,
 			);
 			const legs = thighs(person.body);
 			const skirtWarp = drapeSkirt(
@@ -1038,12 +1027,9 @@ export function AvatarRig({
 			<canvas
 				data-avatar-body=""
 				ref={bodyRef}
-				height={BODY_HEIGHT}
+				height={CLOTH_SIZE}
 				width={CLOTH_SIZE}
-				style={{
-					...layerStyle,
-					height: `${(BODY_HEIGHT / CLOTH_SIZE) * 100}%`,
-				}}
+				style={layerStyle}
 			>
 				<img
 					alt=""

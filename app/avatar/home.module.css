@@ -15,6 +15,7 @@
     /* 縦長の画像を置く台紙 */
     --mat: #f1f1f4;
 
+    position: relative;
     min-height: 100vh;
     min-height: 100svh;
     /* 引っ張られたアバターが、横スクロールを生まないように */
@@ -197,7 +198,7 @@
     word-break: keep-all;
 }
 
-/* 作品名や記事名に触れると、線の上のあいた場所に、線の向こうから画像がせり上がる */
+/* 作品名や記事名に触れると、線の上のあいた場所に画像が立つ */
 .shot {
     display: none;
     position: absolute;
@@ -206,8 +207,6 @@
     width: 310px;
     /* 開いている小窓よりは後ろ */
     z-index: 50;
-    /* 線より下にはみ出した部分を隠す */
-    overflow: hidden;
     pointer-events: none;
 }
 
@@ -251,66 +250,23 @@
         visibility: visible;
     }
 
-    .list li:hover > .shot > *,
-    .page:not([data-cursor]) .list a:focus-visible ~ .shot > * {
-        animation: emerge 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
-    }
-
     /* もう小窓で開いている作品は出さない */
     .list a[data-open] ~ .shot {
         visibility: hidden !important;
     }
-
-    .page[data-preview-motion="off"] .list li > .shot > * {
-        animation: none !important;
-    }
 }
 
-/* 演出の ON/OFF（見比べる用、CompareToggles.tsx） */
-.compare {
-    position: fixed;
+/* 参考にしたページ。ページの右下の隅に */
+.credit {
+    position: absolute;
     right: 20px;
     bottom: 16px;
-    z-index: 100;
-    display: none;
-    flex-direction: column;
-    align-items: flex-end;
     color: var(--faint);
     font-size: 11px;
 }
 
-.compare fieldset {
-    display: flex;
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.compare legend {
-    float: left;
-    padding: 0;
-}
-
-.compare button {
-    cursor: pointer;
-}
-
-.compare button[aria-pressed="true"] {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.compare button:focus-visible {
-    outline: 2px solid var(--link);
-    outline-offset: 2px;
-}
-
-@media (hover: hover) and (min-width: 860px) {
-    .compare {
-        display: flex;
-    }
+.page .credit a {
+    color: inherit;
 }
 
 /* アバターと地面 */
@@ -830,7 +786,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .shot > *,
     .windowFrame {
         animation: none !important;
     }

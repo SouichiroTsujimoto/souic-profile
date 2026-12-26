@@ -54,16 +54,6 @@ export default function ProfileSummary() {
 					@wuhu1sland
 				</a>
 			</dd>
-			<dt>LinkedIn</dt>
-			<dd>
-				<a
-					href="https://www.linkedin.com/in/souichiro-tsujimoto/"
-					target="_blank"
-					rel="noreferrer"
-				>
-					souichiro-tsujimoto
-				</a>
-			</dd>
 			<dt>mail</dt>
 			<dd>
 				<CopyText value={SITE_CONTACT_EMAIL} noun="メールアドレス" />
@@ -74,6 +64,16 @@ export default function ProfileSummary() {
 					value={SITE_SIGNAL_USERNAME}
 					noun="Signal ユーザー名"
 				/>
+			</dd>
+			<dt>LinkedIn</dt>
+			<dd>
+				<a
+					href="https://www.linkedin.com/in/souichiro-tsujimoto/"
+					target="_blank"
+					rel="noreferrer"
+				>
+					souichiro-tsujimoto
+				</a>
 			</dd>
 		</dl>
 	);
