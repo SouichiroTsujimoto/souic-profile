@@ -7,6 +7,7 @@ const publicDir = join(root, "public");
 
 const sources = [
 	"app/portfolio/projects.ts",
+	"app/avatar/SiteIcon.tsx",
 	"app/lib/siteProfile.ts",
 	"app/components/HomeCard.tsx",
 	"app/home.module.css",
@@ -15,8 +16,7 @@ const sources = [
 
 const quotedAssetRe =
 	/["'](\/(?!\/)[^"']+\.(?:webp|png|jpg|jpeg|svg|ico))["']/g;
-const cssUrlRe =
-	/url\(["']?(\/[^"')]+\.(?:webp|png|jpg|jpeg|svg|ico))["']?\)/g;
+const cssUrlRe = /url\(["']?(\/[^"')]+\.(?:webp|png|jpg|jpeg|svg|ico))["']?\)/g;
 
 const paths = new Set();
 

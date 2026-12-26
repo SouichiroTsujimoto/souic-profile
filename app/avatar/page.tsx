@@ -15,6 +15,7 @@ import HomeTitle from "./HomeTitle";
 import HomeWindows, { WindowLink } from "./HomeWindows";
 import MagneticCursor from "./MagneticCursor";
 import ProfileSummary from "./ProfileSummary";
+import SiteIcon from "./SiteIcon";
 import WorkSummary from "./WorkSummary";
 import styles from "./home.module.css";
 
@@ -67,7 +68,7 @@ export default async function HomePage() {
 						aria-labelledby="home-works"
 					>
 						<h2 id="home-works" className={styles.heading}>
-							- Works;
+							- 作ったもの;
 						</h2>
 						<ul className={styles.list}>
 							{works.map((work) => (
@@ -75,6 +76,7 @@ export default async function HomePage() {
 									<WindowLink
 										href={`/portfolio/${work.path}`}
 										title={work.title}
+										icon={work.icon}
 										body={<WorkSummary work={work} />}
 									/>
 									<span className={styles.date}>
@@ -115,11 +117,11 @@ export default async function HomePage() {
 
 					<aside className={styles.aside}>
 						<p className={styles.count}>
-							<b>{works.length}</b> Works
+							作ったもの <b>{works.length}</b>
 							{articles.length > 0 ? (
 								<>
 									{" "}
-									/ <b>{articles.length}</b> Articles
+									/ 記事 <b>{articles.length}</b>
 								</>
 							) : null}
 						</p>
@@ -148,7 +150,7 @@ export default async function HomePage() {
 							aria-labelledby="home-articles"
 						>
 							<h2 id="home-articles" className={styles.heading}>
-								- Articles;
+								- 記事;
 							</h2>
 							<ul className={styles.list}>
 								{articles.map((article) => (
@@ -158,7 +160,8 @@ export default async function HomePage() {
 											target="_blank"
 											rel="noreferrer"
 										>
-											{article.title}
+											<SiteIcon url={article.url} />
+											<span>{article.title}</span>
 										</a>
 										<span className={styles.date}>
 											{articleMonth(article.publishedAt)}

@@ -106,19 +106,9 @@
         display: inline-block;
     }
 
-    /* 折り返した作品名でも、日付は最後の行の隣に置く */
-    .list li {
-        display: flex;
-        align-items: last baseline;
-    }
-
-    .list .date {
-        flex: none;
-    }
-
     /* 折り返す作品名の幅。広いと、日付が文字から離れてしまう */
     .works .list a {
-        max-width: 13.5em;
+        max-width: calc(13.5em + 23px);
     }
 }
 
@@ -164,6 +154,32 @@
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* 折り返した名前でも、日付は最後の行の隣に置く */
+.list li {
+    display: flex;
+    align-items: last baseline;
+}
+
+.list .date {
+    flex: none;
+}
+
+/* 名前の左にアイコン。名前が折り返しても、アイコンは1行目の隣 */
+.page .list a {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    /* 1行の高さの中央に置く */
+    margin-top: calc((1lh - 16px) / 2);
+    border-radius: 4px;
 }
 
 .date {
@@ -730,6 +746,7 @@
 
     .caption {
         order: 8;
+        text-align: left;
         font-size: 12px;
     }
 

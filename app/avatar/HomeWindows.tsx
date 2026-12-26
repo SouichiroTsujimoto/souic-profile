@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import NextLink from "next/link";
 import {
 	type ReactNode,
@@ -263,11 +264,14 @@ export function WindowLink({
 	href,
 	title,
 	body,
+	icon,
 	kind,
 }: {
 	href: string;
 	title: string;
 	body: ReactNode;
+	/** 名前の左に出すアイコン */
+	icon?: string;
 	kind?: OpenWindow["kind"];
 }) {
 	const { open, openIds } = useWindows();
@@ -297,7 +301,16 @@ export function WindowLink({
 				});
 			}}
 		>
-			{title}
+			{icon ? (
+				<Image
+					src={icon}
+					alt=""
+					width={16}
+					height={16}
+					className={styles.icon}
+				/>
+			) : null}
+			<span>{title}</span>
 		</NextLink>
 	);
 }
