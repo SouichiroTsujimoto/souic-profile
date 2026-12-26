@@ -686,65 +686,96 @@
     list-style: none;
 }
 
+/* 小窓の外を押すと閉じるための幕。狭い画面でだけ使う */
+.backdrop {
+    display: none;
+}
+
+/*
+ * 狭い画面。広い画面と同じく、左に一覧、右にアバター、足元に線を保つ。
+ * アバターは一覧の下のほうの空いた右側に立ち、記事と連絡先は線の下に続く
+ */
 @media (max-width: 859px) {
-    .sheet {
-        --figure: min(84vw, 50svh, 410px);
-
-        display: flex;
-        flex-direction: column;
-        padding: 32px 20px 56px;
-    }
-
     .page {
         font-size: 14px;
+    }
+
+    /* 読んでいるあいだ文字に重ならないよう、テーマの切り替えはページと一緒に流す */
+    .page > button:not(.backdrop) {
+        position: absolute;
+    }
+
+    .sheet {
+        --figure: clamp(150px, 50vw, 256px);
+
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: none;
+        padding: 28px 20px 44px;
+    }
+
+    .header {
+        grid-area: 1 / 1 / 2 / 3;
+    }
+
+    .title {
+        margin-bottom: 12px;
     }
 
     .name {
         font-size: min(5.8vw, 26px);
     }
 
-    .figure {
-        order: 1;
-        align-self: center;
-        margin: -8px 0 calc(var(--figure) * -0.026);
-    }
-
-    .ground {
-        order: 2;
-    }
-
-    .aside {
-        order: 3;
-        display: contents;
+    /* 題字の下の二つは、横に並べて高さを節約する */
+    .header .list {
+        display: flex;
+        gap: 24px;
     }
 
     .works {
-        order: 4;
-        padding-bottom: 0;
+        grid-area: 2 / 1 / 3 / 3;
+        padding-bottom: 14px;
+    }
+
+    .figure {
+        grid-area: 2 / 1 / 3 / 3;
+        /* 絵の右の余白のぶんだけ外へ出し、体を右端に寄せる */
+        margin-right: calc(var(--figure) * -0.13);
+    }
+
+    .ground {
+        grid-area: 3 / 1 / 4 / 3;
     }
 
     .articles {
-        order: 5;
+        grid-area: 4 / 1 / 5 / 3;
         margin-right: 0;
     }
 
     .accounts {
-        order: 6;
-        align-self: flex-start;
-        padding: 24px 0 0;
+        grid-area: 5 / 1 / 6 / 2;
+        align-self: start;
+        justify-self: start;
+        padding: 26px 0 0;
         font-size: 13px;
         text-align: left;
     }
 
-    .page .banner {
-        order: 7;
-        margin: 28px 0 4px;
+    .aside {
+        grid-area: 5 / 2 / 6 / 3;
+        padding-top: 32px;
     }
 
-    .caption {
-        order: 8;
-        text-align: left;
-        font-size: 12px;
+    .page .banner {
+        width: 150px;
+        margin-top: 0;
+    }
+
+    .banner img {
+        width: 92px;
+    }
+
+    .banner span {
+        padding-left: 10px;
     }
 
     /* 指で押しやすい行の高さ */
@@ -754,8 +785,53 @@
         padding: 5px 0;
     }
 
-    .window {
+    /* 折り返しても、日付は最後の文字のすぐ後ろに続ける */
+    .works .list li,
+    .articles .list li {
+        display: block;
+        position: relative;
+        padding-left: 23px;
+    }
+
+    .page .works .list a,
+    .page .articles .list a {
+        display: inline;
+    }
+
+    .works .icon,
+    .articles .icon {
+        position: absolute;
+        left: 0;
+    }
+
+    /* 長い作品名は、アバターの手前で折り返す */
+    .works .list li {
+        max-width: calc(14.5em + 23px);
+    }
+
+    /* 小窓は、親指の届く画面の下から出す。ずらさず、画面の幅いっぱいに使う */
+    .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        display: block;
+        background: rgb(0 0 0 / 0.3);
+        touch-action: none;
+        animation: appear 0.2s ease-out;
+    }
+
+    .window,
+    .window[data-kind="image"] {
+        top: auto;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        width: min(540px, 100vw - 24px);
         font-size: 14px;
+    }
+
+    .windowFrame {
+        max-height: 80svh;
+        box-shadow: none;
+        animation: slideUp 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
     }
 
     .windowBar h2 {
@@ -767,8 +843,34 @@
         width: 48px;
     }
 
+    /* 幅を合わせるだけでは大きくならないので、はみ出す大きさで出し、指で動かして見る */
+    .window[data-kind="image"] .windowBody {
+        overflow: auto;
+    }
+
+    .largeImage {
+        width: max-content;
+    }
+
+    .largeImage img {
+        width: max(min(540px, 100vw - 26px), min(200vw, 62svh * var(--ratio)));
+    }
+
     .seat {
         --seat: 136px;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backdrop {
+        animation: none !important;
     }
 }
 

@@ -246,6 +246,15 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 	return (
 		<WindowsContext.Provider value={value}>
 			{children}
+			{topId === undefined ? null : (
+				<button
+					type="button"
+					className={styles.backdrop}
+					aria-label="小窓を閉じる"
+					tabIndex={-1}
+					onClick={() => close(topId)}
+				/>
+			)}
 			{windows.map((each) => (
 				<HomeWindow
 					key={each.id}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useWindows } from "./HomeWindows";
 import styles from "./home.module.css";
 import { useImageRatio } from "./imageRatio";
@@ -13,8 +13,17 @@ type Props = { src: string; title: string };
 function LargeImage({ src, title, id }: Props & { id: string }) {
 	const { close } = useWindows();
 	const { style, onLoad } = useImageRatio(src);
+	const buttonRef = useRef<HTMLButtonElement>(null);
+
+	// 狭い画面では小窓からはみ出す大きさなので、左右の中央から見せる
+	useLayoutEffect(() => {
+		const body = buttonRef.current?.parentElement;
+		if (body) body.scrollLeft = (body.scrollWidth - body.clientWidth) / 2;
+	}, []);
+
 	return (
 		<button
+			ref={buttonRef}
 			type="button"
 			className={styles.largeImage}
 			aria-label="画像を閉じる"
