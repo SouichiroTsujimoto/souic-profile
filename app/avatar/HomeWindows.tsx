@@ -15,7 +15,12 @@ import {
 } from "react";
 import { AvatarSeat } from "./HomeAvatar";
 import styles from "./home.module.css";
-import { type MorphFrom, morphInto, visiblePreview } from "./morphImage";
+import {
+	type MorphFrom,
+	morphBack,
+	morphInto,
+	visiblePreview,
+} from "./morphImage";
 
 type Offset = { x: number; y: number };
 
@@ -145,6 +150,7 @@ function HomeWindow({
 			open
 			className={styles.window}
 			data-kind={kind}
+			data-window={id}
 			aria-labelledby={titleId}
 			tabIndex={-1}
 			onPointerDownCapture={() => onRaise(id)}
@@ -204,6 +210,12 @@ export default function HomeWindows({ children }: { children: ReactNode }) {
 	const close = useCallback((id: string) => {
 		const closing = windowsRef.current.find((each) => each.id === id);
 		const rest = windowsRef.current.filter((each) => each.id !== id);
+		if (closing?.kind === "image") {
+			const frame = document.querySelector(
+				`[data-window="${CSS.escape(id)}"]`,
+			);
+			if (frame) morphBack(frame, closing.opener, styles.flying);
+		}
 		setWindows(rest);
 		// ほかに開いていれば、次に手前の小窓が自分でフォーカスを受け取る
 		if (rest.length === 0) closing?.opener.focus({ preventScroll: true });

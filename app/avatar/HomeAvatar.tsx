@@ -9,6 +9,7 @@ import {
 	resizeAvatar,
 	settleAvatarAt,
 } from "./avatarDock";
+import { useCompare } from "./compare";
 import styles from "./home.module.css";
 
 // 画像を data URI で持つので、HTML には含めずブラウザだけで読み込む
@@ -22,6 +23,7 @@ export default function HomeAvatar() {
 	const boxRef = useRef<HTMLDivElement>(null);
 	const [host, setHost] = useState<HTMLElement | null>(null);
 	const [size, setSize] = useState(0);
+	const [plantedFeet] = useCompare("plantedFeet");
 
 	useEffect(() => {
 		const box = boxRef.current;
@@ -46,6 +48,7 @@ export default function HomeAvatar() {
 							state="idle"
 							size={size}
 							label="アバターをつつく"
+							plantedFeet={plantedFeet}
 						/>,
 						host,
 					)

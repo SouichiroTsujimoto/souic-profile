@@ -87,7 +87,36 @@ const CRANIUM = [
 	[249, 43],
 ] as const;
 export const BODY_SOURCE = [172, 189, 336, 503] as const;
-export const BODY_OUTPUT = [95, 185, 411, 512] as const;
+/** Taller than the artboard: seen from a leaning torso, a foot that stays on the ground lies below its lower edge. */
+export const BODY_HEIGHT = 560;
+export const BODY_OUTPUT = [95, 185, 411, BODY_HEIGHT] as const;
+
+/**
+ * A leg whose shoe stays where it stands on the ground, upright, whatever the torso does: the leg between hip and
+ * ankle is stretched, pressed together or slanted to reach it.
+ */
+function groundedLeg(
+	rest: typeof LEG_R | typeof LEG_L,
+	torso: Skin,
+	local: Skin,
+) {
+	const [a, b, c, d] = rest;
+	const hip = torso(a[0], a[1]);
+	const dx = hip[0] - a[0];
+	const dy = hip[1] - a[1];
+	/** How much of the hip's way a height goes along with: all at the hip, none from the ankle on, without a kink there. */
+	const share = (y: number) => {
+		const t = limit((y - a[1]) / (c[1] - a[1]), 0, 1);
+		return 1 - (t * 0.6 + ease(t) * 0.4);
+	};
+	const world: Skin = (x, y) => [x + dx * share(y), y + dy * share(y)];
+	const map: Skin = (x, y) =>
+		local(...mix(torso(x, y), world(x, y), ease((y - a[1] + 12) / 24)));
+	return {
+		points: [hip, world(b[0], b[1]), world(c[0], c[1]), world(d[0], d[1])],
+		map,
+	};
+}
 
 /** Legs use FK in the air and two-bone IK for reachable ground contacts. Upper body and the strapped arm use FK. */
 export function humanoidRig(
@@ -98,8 +127,11 @@ export function humanoidRig(
 	shoulder: Vec,
 	hand: Vec,
 	planted: number,
+	/** Both soles stay on the ground at all times, and the legs give way. */
+	grounded = false,
 ) {
 	const legs = [LEG_R, LEG_L].map((rest) => {
+		if (grounded) return groundedLeg(rest, torso, local);
 		const [a, b, c, d] = rest;
 		const [hip, knee, ankle] = rest.map(([x, y]) => torso(x, y));
 		if (planted === 0)
@@ -186,21 +218,21 @@ export function humanoidRig(
 			`${name}大腿`,
 			hip,
 			knee,
-			planted > 0.001 ? "ik" : "fk",
+			grounded || planted > 0.001 ? "ik" : "fk",
 		);
 		edge(
 			`shin${i}`,
 			`${name}下腿`,
 			knee,
 			ankle,
-			planted > 0.001 ? "ik" : "fk",
+			grounded || planted > 0.001 ? "ik" : "fk",
 		);
 		edge(
 			`foot${i}`,
 			`${name}足`,
 			ankle,
 			toe,
-			planted > 0.001 ? "ik" : "fk",
+			grounded || planted > 0.001 ? "ik" : "fk",
 		);
 	}
 	return { body, anatomy };
