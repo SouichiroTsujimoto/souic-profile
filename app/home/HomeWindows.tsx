@@ -236,10 +236,12 @@ function HomeWindow({
 				} as React.CSSProperties
 			}
 		>
-			<div
-				className={styles.windowFrame}
-				data-more={more ? "" : undefined}
-			>
+			<span
+				className={styles.flatEnd}
+				data-shown={more ? undefined : ""}
+				aria-hidden="true"
+			/>
+			<div className={styles.windowFrame}>
 				<div className={styles.windowBar} onPointerDown={startDrag}>
 					<h2 id={titleId}>
 						<TitleIcon src={icon} />
@@ -262,6 +264,11 @@ function HomeWindow({
 					{body}
 				</div>
 			</div>
+			<span
+				className={styles.waveEnd}
+				data-shown={more ? "" : undefined}
+				aria-hidden="true"
+			/>
 			{kind === "avatar" ? (
 				<AvatarSeat onPress={() => onRaise(id)} />
 			) : null}
