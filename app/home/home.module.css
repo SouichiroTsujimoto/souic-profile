@@ -18,6 +18,10 @@
 
     --sheet-width: 940px;
     --sheet-side: 32px;
+    /* ページの右端から、線の右端まで */
+    --sheet-right: calc(
+        max(0px, (100% - var(--sheet-width)) / 2) + var(--sheet-side)
+    );
     --sheet-top: 56px;
     --name-size: 26px;
 
@@ -123,7 +127,7 @@
 .page > button:not(.backdrop) {
     position: absolute;
     top: calc(var(--sheet-top) + (var(--name-size) * 1.15 - 28px) / 2);
-    right: calc(max(0px, (100% - var(--sheet-width)) / 2) + var(--sheet-side));
+    right: var(--sheet-right);
 }
 
 /* 題字 */
@@ -269,10 +273,10 @@
     }
 }
 
-/* 参考にしたページ。ページの右下の隅に */
+/* 参考にしたページ。ページの一番下に、線の右端と揃えて */
 .credit {
     position: absolute;
-    right: 12px;
+    right: var(--sheet-right);
     bottom: 5px;
     color: var(--faint);
     font-size: 9px;
@@ -348,11 +352,6 @@
     text-align: right;
 }
 
-.page .banner,
-.page .banner:visited {
-    color: #111111;
-}
-
 .page .banner {
     display: flex;
     align-items: center;
@@ -363,6 +362,7 @@
     overflow: hidden;
     border: 1px solid #111111;
     background: #ffffff;
+    color: #111111;
     font-family: var(--mincho);
     font-size: 16px;
 }
