@@ -1,0 +1,37 @@
+/* Only the figure takes the pointer, not the empty square around it. */
+.avatar {
+	position: relative;
+	display: block;
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.avatar:focus-visible {
+	outline: 2px solid var(--home-button-border);
+	outline-offset: 2px;
+}
+
+/* Tailwind's reset gives images max-width: 100% and height: auto. */
+.avatar img,
+.avatar canvas {
+	max-width: none;
+}
+
+.avatar > [data-zone] {
+	position: absolute;
+	border-radius: 24px;
+	cursor: grab;
+	pointer-events: auto;
+	touch-action: none;
+}
+
+.avatar[data-held],
+.avatar[data-held] > [data-zone] {
+	cursor: grabbing;
+}
