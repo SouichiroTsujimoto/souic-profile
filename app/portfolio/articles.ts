@@ -26,10 +26,28 @@ export const zennArticleMigrations: Record<string, string> = {
 };
 
 /**
- * 手動で追加する記事（Zenn以外のプラットフォーム用）。
+ * 手動で追加する記事（Zennから自動で取得できないもの）。
  * thumbnailUrl を省くと URL から OGP を自動取得する。
  */
 export const manualArticles: Article[] = [
+	{
+		platform: "unagi",
+		url: "https://unagi.wuhu1s.land/articles/mojo-max-sobel-filter",
+		title: "MAXを使って、Mojoで書いたcustom opをPythonから呼び出す",
+		publishedAt: "2026-12-10",
+	},
+	{
+		platform: "unagi",
+		url: "https://unagi.wuhu1s.land/articles/mojo-max-raytracing",
+		title: "Mojo/MAXの勉強のためにレイトレーシングを実装してみた",
+		publishedAt: "2026-12-06",
+	},
+	{
+		platform: "unagi",
+		url: "https://unagi.wuhu1s.land/articles/hello-unagi",
+		title: "Vercel Go Runtime + Supabaseで、技術ブログを無料で動かす",
+		publishedAt: "2026-08-11",
+	},
 	{
 		platform: "blog",
 		url: "https://techblog.lycorp.co.jp/ja/20251015a",

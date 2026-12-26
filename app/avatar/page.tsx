@@ -123,15 +123,6 @@ export default async function HomePage() {
 					<div className={styles.ground} />
 
 					<aside className={styles.aside}>
-						<p className={styles.count}>
-							作ったもの <b>{works.length}</b>
-							{articles.length > 0 ? (
-								<>
-									{" "}
-									/ 記事 <b>{articles.length}</b>
-								</>
-							) : null}
-						</p>
 						<a
 							className={styles.banner}
 							href="https://unagi.wuhu1s.land/"

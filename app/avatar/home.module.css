@@ -259,10 +259,10 @@
 /* 参考にしたページ。ページの右下の隅に */
 .credit {
     position: absolute;
-    right: 20px;
-    bottom: 16px;
+    right: 12px;
+    bottom: 5px;
     color: var(--faint);
-    font-size: 11px;
+    font-size: 9px;
 }
 
 .page .credit a {
@@ -333,12 +333,6 @@
     padding-top: 4px;
     font-size: 11px;
     text-align: right;
-}
-
-.count b {
-    color: var(--link);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
 }
 
 .page .banner {
@@ -722,13 +716,6 @@
     .aside {
         order: 3;
         display: contents;
-    }
-
-    .count {
-        order: 3;
-        padding-top: 4px;
-        text-align: right;
-        font-size: 12px;
     }
 
     .works {
